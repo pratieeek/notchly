@@ -1,0 +1,3 @@
+#!/bin/bash
+# Lyrics/progress toast via MPRIS metadata (no network, no scraping)
+exec "$(dirname "$0")/island-nowplaying" "$@"

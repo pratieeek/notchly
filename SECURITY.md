@@ -17,3 +17,8 @@ leaks local data off the machine, is in scope.
 ## Supported versions
 
 Only the latest release on the `main` branch is supported.
+
+## Update integrity (v2.6)
+Releases are built by GitHub Actions from tagged source; verify the
+release tag matches VERSION and download only from the official repo.
+Update check is opt-in and never auto-installs.

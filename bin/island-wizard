@@ -1,0 +1,8 @@
+#!/bin/bash
+cat <<'TXT'
+iPhone sync wizard:
+1. Run: island-iphone-server --lan
+2. Note the token + URL it prints (keep token private).
+3. On iPhone Shortcuts: Get Battery Level -> Get Contents of URL (POST JSON {"battery":Battery Level,"name":"iPhone"} with X-Island-Token header).
+4. Automate hourly. See docs/IPHONE-SHORTCUT.md
+TXT

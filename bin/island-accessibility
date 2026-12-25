@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""Accessibility/language settings in ~/.dynamic-island.json"""
+import json,pathlib,sys
+p=pathlib.Path.home()/".dynamic-island.json"
+cfg=json.loads(p.read_text()) if p.exists() else {}
+if len(sys.argv)>2: cfg[sys.argv[1]]=sys.argv[2]; p.write_text(json.dumps(cfg,indent=2))
+print(json.dumps({k:cfg.get(k) for k in ("language","reduce_motion","large_text","high_contrast")},indent=2))

@@ -1,6 +1,6 @@
 #!/bin/bash
 cat <<'HELP'
-Dynamic Island v2.5 commands:
+Dynamic Island v2.6 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop

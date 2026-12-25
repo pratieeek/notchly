@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Album accent colour from MPRIS art URL (local file only)."""
+import subprocess,sys,pathlib
+try:
+ out=subprocess.check_output(["playerctl","metadata","mpris:artUrl"],text=True,timeout=3).strip()
+except Exception:
+ print("No album art available"); sys.exit(0)
+print(out or "No album art")

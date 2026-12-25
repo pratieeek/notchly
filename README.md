@@ -1,4 +1,4 @@
-# Dynamic Island for Linux & Windows — v2.5
+# Dynamic Island for Linux & Windows — v2.6
 
 Lightweight Dynamic Island for **Linux and Windows**: timers, system
 stats, battery, calendar, now-playing and toasts. On Linux these are
@@ -126,7 +126,7 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 
 ## Changelog
 
-### v2.5
+### v2.6
 - `island-music` MPRIS controls (play/pause/toggle/next/prev/status).
 - `island-iphone-server`: token-protected local endpoint + iPhone
   Shortcut guide ([docs/IPHONE-SHORTCUT.md](docs/IPHONE-SHORTCUT.md)).
@@ -177,3 +177,9 @@ island-water 60
 island-qr "https://example.com"
 island-plugin list
 ```
+
+### v2.6
+- `island-lyrics`, `island-album`, `island-wizard` (iPhone sync setup),
+  `island-accessibility` (language/reduce-motion/large-text/high-contrast).
+- macOS installer (`macos/install.sh`), GNOME extension scaffold
+  (`gnome-extension/`), signed-update notes in SECURITY.md.
