@@ -242,3 +242,5 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 
 ### v2.0
 - Timer/Pomodoro, stats, calendar, charge, screenshot watcher, toasts.
+
+> Note: GitHub Pages is intentionally disabled for this repo; there is no project website.
