@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# island-store list|themes|install-plugin NAME|install-theme NAME
+# Bundled, offline plugin/theme store. No network, no arbitrary downloads.
+set -eu
+root="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd || echo "$HOME/.local/share/notchly")"
+# When installed to ~/.local/bin, bundled files live in ~/.local/share/notchly
+[ -d "$root/plugins" ] || root="$HOME/.local/share/notchly"
+plugdir="$HOME/.config/dynamic-island/plugins"; mkdir -p "$plugdir"
+clean() { printf %s "${1:-}" | tr -cd 'A-Za-z0-9_-'; }
+case "${1:-list}" in
+ list) echo "Plugins:"; ls "$root/plugins" 2>/dev/null || echo "  (none bundled)"; echo "Themes:"; ls "$root/themes" 2>/dev/null || echo "  (none bundled)";;
+ themes) ls "$root/themes" 2>/dev/null;;
+ install-plugin) n=$(clean "${2:-}"); src="$root/plugins/example-$n.sh"; [ -f "$src" ] || src="$root/plugins/$n.sh"; [ -f "$src" ] || { echo "No bundled plugin: $n"; exit 1; }; install -m 0755 "$src" "$plugdir/$n.sh"; echo "Installed plugin $n — run: island-plugin run $n";;
+ install-theme) n=$(clean "${2:-}"); src="$root/themes/$n.json"; [ -f "$src" ] || { echo "No bundled theme: $n"; exit 1; }; python3 - "$src" "$n" <<'PY'
+import json,pathlib,sys
+theme=json.loads(pathlib.Path(sys.argv[1]).read_text())
+cfg=pathlib.Path.home()/".dynamic-island.json"
+data={}
+if cfg.exists():
+    try: data=json.loads(cfg.read_text())
+    except Exception: data={}
+data.update(theme); data["theme"]=sys.argv[2]
+cfg.write_text(json.dumps(data,indent=2)+"\n")
+print("Theme applied:",sys.argv[2])
+PY
+ ;;
+ *) echo "Usage: island-store list|themes|install-plugin NAME|install-theme NAME";;
+esac

@@ -1,4 +1,4 @@
-# Notchly — Dynamic Island for Linux & Windows — v2.7
+# Notchly — Dynamic Island for Linux & Windows — v2.8
 
 Performance: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Gallery: [docs/GALLERY.md](docs/GALLERY.md)
 
@@ -82,6 +82,10 @@ island-call "Name"           # incoming-call toast
 island-message "App: hi"     # message toast
 island-update                # opt-in update check (never auto-installs)
 island-settings              # settings GUI / config
+island-store list            # bundled plugin/theme store (offline)
+island-store install-theme ocean
+island-perf                  # load/RAM/battery toast
+island-battery-saver on      # pause watcher to save battery
 ```
 
 Screenshots saved to `~/Pictures/Screenshots` toast automatically
@@ -127,6 +131,12 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 `--downloads`, `--check-update`.
 
 ## Changelog
+
+### v2.8
+- Native GNOME reader extension (watches `~/.jeeves-state`, fallback renderer).
+- Offline plugin/theme store (`island-store`), bundled files installed to `~/.local/share/notchly`.
+- `island-perf`, `island-battery-saver`, one-click `./install.sh --no-service` option.
+- Phone/lyrics/call/message helpers unchanged and tested; performance/battery notes updated.
 
 ### v2.7
 - Demo polish, installer/README polish, performance notes

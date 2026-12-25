@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# island-battery-saver on|off|status — user-level only, no root.
+set -u
+case "${1:-status}" in
+ on) systemctl --user disable --now island-screenshot.service 2>/dev/null || true; echo "Battery saver on: screenshot watcher paused.";;
+ off) systemctl --user enable --now island-screenshot.service 2>/dev/null || true; echo "Battery saver off: screenshot watcher resumed.";;
+ status) systemctl --user is-active island-screenshot.service 2>/dev/null || echo "screenshot watcher inactive";;
+ *) echo "Usage: island-battery-saver on|off|status";;
+esac

@@ -28,7 +28,7 @@ import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "2.7.0"
+VERSION = "2.8.0"
 
 
 # ---------------------------------------------------------------- toasts
