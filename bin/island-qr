@@ -1,7 +1,7 @@
 #!/bin/bash
 # island-qr "text or URL" - QR share helper (uses qrencode if installed)
 set -u
-txt="${*:-https://github.com/pratieeek/dynamic-island-linux}"
+txt="${*:-https://github.com/pratieeek/notchly}"
 out="$HOME/Pictures/island-qr.png"; mkdir -p "$HOME/Pictures"
 if command -v qrencode >/dev/null; then qrencode -o "$out" "$txt" && msg="🔳 QR saved: $out"; else msg="🔳 Install qrencode for QR: $txt"; fi
 "$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

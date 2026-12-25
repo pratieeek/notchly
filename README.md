@@ -1,6 +1,6 @@
-# Dynamic Island for Linux & Windows — v2.6
+# Notchly — Dynamic Island for Linux & Windows — v2.6
 
-Lightweight Dynamic Island for **Linux and Windows**: timers, system
+Lightweight Dynamic Island (Notchly) for **Linux and Windows**: timers, system
 stats, battery, calendar, now-playing and toasts. On Linux these are
 command-line helpers feeding a GNOME island; on Windows it is a
 floating island app pinned to the top centre of the screen.
@@ -23,14 +23,14 @@ ISLAND_NOTIFY=1 island-toast "Hello"
 ## Install — Windows
 
 **Easiest:** download `DynamicIsland.exe` from the
-[latest release](https://github.com/pratieeek/dynamic-island-linux/releases/latest)
+[latest release](https://github.com/pratieeek/notchly/releases/latest)
 (built by GitHub Actions with PyInstaller, no Python needed), then run it.
 Right-click the island for Settings (theme/size/position/opacity),
 Downloads, and opt-in update check.
 
 ```powershell
-git clone https://github.com/pratieeek/dynamic-island-linux.git
-cd dynamic-island-linux
+git clone https://github.com/pratieeek/notchly.git
+cd notchly
 powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
 ```
 
@@ -42,8 +42,8 @@ Details in [windows/README.md](windows/README.md).
 ## Install — Linux
 
 ```bash
-git clone https://github.com/pratieeek/dynamic-island-linux.git
-cd dynamic-island-linux
+git clone https://github.com/pratieeek/notchly.git
+cd notchly
 ./install.sh
 ```
 

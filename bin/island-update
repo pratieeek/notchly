@@ -3,7 +3,7 @@
 python3 - <<'PY'
 import json,urllib.request
 try:
- d=json.load(urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/pratieeek/dynamic-island-linux/releases/latest",headers={"User-Agent":"dynamic-island"}),timeout=8))
+ d=json.load(urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/pratieeek/notchly/releases/latest",headers={"User-Agent":"dynamic-island"}),timeout=8))
  print(d.get("tag_name",""), d.get("html_url",""))
 except Exception as e: print("Update check failed:",e)
 PY

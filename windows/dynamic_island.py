@@ -78,7 +78,7 @@ def save_config(cfg):
 
 def check_update():
     """Opt-in only: query GitHub latest release, never auto-install."""
-    url = "https://api.github.com/repos/pratieeek/dynamic-island-linux/releases/latest"
+    url = "https://api.github.com/repos/pratieeek/notchly/releases/latest"
     req = urllib.request.Request(url, headers={"User-Agent": "dynamic-island/" + VERSION})
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
