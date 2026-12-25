@@ -3,7 +3,7 @@
 set -u
 dir="${ISLAND_DOWNLOAD_DIR:-$HOME/Downloads}"
 newest=$(find "$dir" -maxdepth 1 -type f -printf '%T@ %s %f\n' 2>/dev/null | sort -nr | head -1)
-if [ -z "$newest" ]; then "$HOME/.local/bin/island-toast" "⬇ No downloads yet"; exit 0; fi
+if [ -z "$newest" ]; then "$(dirname "$0")/island-toast" "⬇ No downloads yet"; echo "⬇ No downloads yet"; exit 0; fi
 size=$(printf '%s' "$newest" | awk '{print $2}')
 name=$(printf '%s' "$newest" | cut -d' ' -f3-)
 sleep 2
@@ -14,4 +14,4 @@ if [ "$size2" -gt "$size" ]; then
 else
   msg="⬇ Latest: $name · $((size2/1048576)) MB"
 fi
-"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"
+"$(dirname "$0")/island-toast" "$msg"; echo "$msg"

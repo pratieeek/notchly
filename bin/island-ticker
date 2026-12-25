@@ -10,4 +10,4 @@ case "$kind" in
  *) out=$(curl -fsS --max-time 6 "https://feeds.bbci.co.uk/news/world/rss.xml" 2>/dev/null|grep -o '<title>[^<]*</title>'|sed -n 3p|sed 's/<[^>]*>//g'); msg="📰 ${out:-News unavailable}";;
 esac
 msg=$(printf %s "$msg"|cut -c1-240)
-"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"
+"$(dirname "$0")/island-toast" "$msg"; echo "$msg"

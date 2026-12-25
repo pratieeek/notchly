@@ -1,3 +1,3 @@
 #!/bin/bash
 # island-jeeves listening|thinking|reply [message]
-$HOME/.local/bin/island-toast "${1:-reply}" "${2:-Jeeves}"
+"$(dirname "$0")/island-toast" "${1:-reply}" "${2:-Jeeves}"

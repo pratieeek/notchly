@@ -2,5 +2,5 @@
 # island-water [every-minutes] - water reminder toast (one-shot or loop in bg)
 set -u
 mins="${1:-0}"; case "$mins" in *[!0-9]*) mins=0;; esac
-if [ "$mins" -gt 0 ]; then nohup bash -c 'while true; do sleep '"$((mins*60))"'; "$HOME/.local/bin/island-toast" "💧 Drink water"; done' >/dev/null 2>&1 & echo "Water reminder every $mins min (pid $!)"; fi
-"$HOME/.local/bin/island-toast" "💧 Drink water"; echo "💧 Drink water"
+if [ "$mins" -gt 0 ]; then ISLAND_TOAST="$(dirname "$0")/island-toast" ISLAND_MINS="$mins" nohup bash -c 'while true; do sleep $((ISLAND_MINS*60)); "$ISLAND_TOAST" "💧 Drink water"; done' >/dev/null 2>&1 & echo "Water reminder every $mins min (pid $!)"; fi
+"$(dirname "$0")/island-toast" "💧 Drink water"; echo "💧 Drink water"

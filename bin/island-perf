@@ -6,5 +6,5 @@ mem=$(free -m 2>/dev/null | awk '/^Mem:/{printf "%d/%dMB",$3,$2}')
 bat=""
 for b in /sys/class/power_supply/BAT*/capacity; do [ -r "$b" ] && bat=" · Battery $(cat "$b")%"; break; done
 msg="⚡ Load $load · RAM ${mem:-?}$bat"
-command -v island-toast >/dev/null && island-toast "$msg" || "$HOME/.local/bin/island-toast" "$msg" 2>/dev/null || true
+command -v island-toast >/dev/null && island-toast "$msg" || "$(dirname "$0")/island-toast" "$msg" 2>/dev/null || true
 echo "$msg"

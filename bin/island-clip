@@ -8,4 +8,4 @@ else
   txt=$(wl-paste 2>/dev/null || xclip -o -selection clipboard 2>/dev/null || true)
   msg="📋 ${txt:-Clipboard empty/unavailable}"
 fi
-msg=$(printf %s "$msg"|cut -c1-200); "$HOME/.local/bin/island-toast" "$msg"; echo "$msg"
+msg=$(printf %s "$msg"|cut -c1-200); "$(dirname "$0")/island-toast" "$msg"; echo "$msg"

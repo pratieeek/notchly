@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dynamic Island for Windows (v3.1).
+"""Dynamic Island for Windows (v3.2).
 
 A lightweight, standard-library-only floating island pinned to the top
 centre of the screen. Shows toasts, a timer/Pomodoro, system stats and
@@ -28,7 +28,7 @@ import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "3.1.0"
+VERSION = "3.2.0"
 
 
 # ---------------------------------------------------------------- toasts

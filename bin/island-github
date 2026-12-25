@@ -1,9 +1,9 @@
 #!/bin/bash
 # Optional GitHub toast via the gh CLI (uses your existing gh login; no token handled here).
 set -u
-if ! command -v gh >/dev/null 2>&1; then msg="🐙 Install gh for GitHub alerts"; "$HOME/.local/bin/island-toast" "$msg"; echo "$msg"; exit 0; fi
+if ! command -v gh >/dev/null 2>&1; then msg="🐙 Install gh for GitHub alerts"; "$(dirname "$0")/island-toast" "$msg"; echo "$msg"; exit 0; fi
 repo="${ISLAND_GITHUB_REPO:-pratieeek/notchly}"
 stars=$(gh api "repos/$repo" --jq .stargazers_count 2>/dev/null || echo "?")
 notif=$(gh api notifications --jq 'length' 2>/dev/null || echo "?")
 msg="🐙 $repo · ★ $stars · notifications $notif"
-"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"
+"$(dirname "$0")/island-toast" "$msg"; echo "$msg"

@@ -1,4 +1,4 @@
-# Notchly — Dynamic Island for Linux & Windows — v3.1
+# Notchly — Dynamic Island for Linux & Windows — v3.2
 
 Performance: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Gallery: [docs/GALLERY.md](docs/GALLERY.md)
 
@@ -149,6 +149,16 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 
 ## Changelog
 
+### v3.2
+- **Refinement + bug-fix release**: helpers now find `island-toast` next to
+  themselves, so they work from the repo checkout as well as installed
+  (previously they silently failed if `~/.local/bin/island-toast` was missing).
+- Timer, stats, charge and downloads now also print their message, so
+  terminal users see the result, not just the island toast.
+- Timer/water background toasts fixed to use the resolved toast path.
+- README changelog cleaned up (duplicates removed, versions in order);
+  `island-help` formatting fixed. No new features, no branding changes.
+
 ### v3.1
 - **Widgets inside the island**: weather, calendar, music, stats and
   battery widgets. Linux: `island-widget show [NAME]|cycle|prev|list`;
@@ -185,24 +195,32 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 - Phone/lyrics/call/message helpers unchanged and tested; performance/battery notes updated.
 
 ### v2.7
-- Demo polish, installer/README polish, performance notes
-- Installer/README polish, plugin/theme gallery, performance notes
-
+- Demo polish, installer/README polish, plugin/theme gallery, performance notes.
 
 ### v2.6
+- `island-lyrics`, `island-album`, `island-wizard` (iPhone sync setup),
+  `island-accessibility` (language/reduce-motion/large-text/high-contrast).
+- macOS installer (`macos/install.sh`), GNOME extension scaffold
+  (`gnome-extension/`), signed-update notes in SECURITY.md.
+
+### v2.5
 - `island-music` MPRIS controls (play/pause/toggle/next/prev/status).
 - `island-iphone-server`: token-protected local endpoint + iPhone
   Shortcut guide ([docs/IPHONE-SHORTCUT.md](docs/IPHONE-SHORTCUT.md)).
 - Morph-animation CSS for the GNOME island (`island-gnome-css`),
   fork notes in [docs/GNOME.md](docs/GNOME.md).
 - Theme/plugin gallery ([docs/GALLERY.md](docs/GALLERY.md), `themes/`).
-- Tests + CI workflow. Windows app unchanged apart from version.
+- Tests + CI workflow.
 
 ### v2.4
-- Windows `.exe` via PyInstaller + GitHub Actions release workflow.
-- Settings GUI, themes, size/position/opacity options.
-- Opt-in auto-update check (never auto-installs).
-- Call/message/download-progress toasts; demo GIF + screenshot.
+- AI assistant (`island-ai`, bring your own `ISLAND_AI_CMD`), manual phone
+  sync, news/sports/stock/crypto ticker (no API key, opt-in),
+  focus/screen-time, water reminders, clipboard, QR share, file drop,
+  and plugins (see [docs/PLUGINS.md](docs/PLUGINS.md)).
+
+### v2.3
+- Windows `DynamicIsland.exe` via PyInstaller + GitHub Actions, settings
+  GUI (themes/size/position/opacity), opt-in update check, demo GIF.
 
 ### v2.2
 - **Windows support**: floating island app (`windows/dynamic_island.py`,
@@ -224,25 +242,3 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 
 ### v2.0
 - Timer/Pomodoro, stats, calendar, charge, screenshot watcher, toasts.
-
-## v2.4
-AI assistant (`island-ai`, bring your own `ISLAND_AI_CMD`), manual phone sync,
-news/sports/stock/crypto ticker (no API key, opt-in), focus/screen-time,
-water reminders, clipboard, QR share, file drop, and plugins
-(see [docs/PLUGINS.md](docs/PLUGINS.md)).
-
-```bash
-island-ai "what time is it"
-island-phone 82 iPhone
-island-ticker news
-island-focus 25
-island-water 60
-island-qr "https://example.com"
-island-plugin list
-```
-
-### v2.6
-- `island-lyrics`, `island-album`, `island-wizard` (iPhone sync setup),
-  `island-accessibility` (language/reduce-motion/large-text/high-contrast).
-- macOS installer (`macos/install.sh`), GNOME extension scaffold
-  (`gnome-extension/`), signed-update notes in SECURITY.md.

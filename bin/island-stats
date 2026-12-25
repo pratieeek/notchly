@@ -17,4 +17,4 @@ if command -v upower >/dev/null 2>&1; then
   fi
 fi
 [ -z "$bat" ] && bat="n/a"
-"$HOME/.local/bin/island-toast" "CPU ${cpu}% · RAM $ram · $wifi · Battery $bat"
+msg="CPU ${cpu}% · RAM $ram · $wifi · Battery $bat"; "$(dirname "$0")/island-toast" "$msg"; echo "$msg"

@@ -12,7 +12,7 @@ class T(unittest.TestCase):
     def test_validate_sanitises(self): self.assertNotIn("|",mod.validate({"message":"a|b\nc"})["message"])
     def test_themes_valid(self):
         for f in (R/"themes").glob("*.json"): json.loads(f.read_text())
-    def test_version(self): self.assertEqual((R/"VERSION").read_text().strip(),"3.1.0")
+    def test_version(self): self.assertEqual((R/"VERSION").read_text().strip(),"3.2.0")
     def test_shortcuts_list(self):
         import subprocess
         out=subprocess.check_output([str(R/"bin/island-shortcuts"),"list"],text=True)

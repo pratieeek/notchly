@@ -20,4 +20,4 @@ if [ -z "$msg" ] && command -v bluetoothctl >/dev/null 2>&1; then
   fi
 fi
 [ -z "$msg" ] && msg="🎧 No connected buds battery found"
-"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"
+"$(dirname "$0")/island-toast" "$msg"; echo "$msg"

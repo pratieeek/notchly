@@ -1,4 +1,4 @@
-# Dynamic Island for Windows — v3.1
+# Dynamic Island for Windows — v3.2
 
 A lightweight floating island pinned to the top centre of your screen:
 toasts, timer/Pomodoro, system stats and now-playing. Standard-library

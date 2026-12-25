@@ -1,6 +1,6 @@
 #!/bin/bash
 cat <<'HELP'
-Notchly v3.1 commands:
+Notchly v3.2 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop
@@ -14,7 +14,7 @@ Notchly v3.1 commands:
   island-charge [--animate] charging/battery toast
   island-jeeves thinking "Working on it"
   island-toast "Hello"      any toast
-island-ai "what time"     AI assistant toast (ISLAND_AI_CMD for full AI)
+  island-ai "what time"     AI assistant toast (ISLAND_AI_CMD for full AI)
   island-phone 82 iPhone    manual phone battery/message sync
   island-ticker news|sports|stock AAPL|crypto
   island-focus 25           focus + screen-time log

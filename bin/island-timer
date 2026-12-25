@@ -4,7 +4,7 @@ set -u
 runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
 pid_file="$runtime_dir/island-timer.pid"
 end_file="$runtime_dir/island-timer.end"
-toast="$HOME/.local/bin/island-toast"
+toast="$(dirname "$0")/island-toast"
 
 stop_timer() {
   if [ -f "$pid_file" ]; then
@@ -20,7 +20,7 @@ stop_timer() {
 case "${1:-}" in
   stop)
     stop_timer
-    "$toast" "Timer stopped"
+    "$toast" "Timer stopped"; echo "Timer stopped"
     ;;
   status)
     if [ -f "$end_file" ]; then
@@ -28,12 +28,12 @@ case "${1:-}" in
       case "$end" in ''|*[!0-9]*) end=0 ;; esac
       left=$(( end - $(date +%s) ))
       if [ "$left" -gt 0 ]; then
-        "$toast" "Timer: $((left / 60))m $((left % 60))s left"
+        msg="Timer: $((left / 60))m $((left % 60))s left"; "$toast" "$msg"; echo "$msg"
       else
-        "$toast" "No timer running"
+        "$toast" "No timer running"; echo "No timer running"
       fi
     else
-      "$toast" "No timer running"
+      "$toast" "No timer running"; echo "No timer running"
     fi
     ;;
   pomodoro)
@@ -52,14 +52,14 @@ case "${1:-}" in
     fi
     stop_timer
     echo $(( $(date +%s) + mins * 60 )) > "$end_file"
-    "$toast" "$label started: ${mins} min"
+    "$toast" "$label started: ${mins} min"; echo "$label started: ${mins} min"
     # Values pass via the environment, never interpolated into shell code,
     # so a label with quotes or $() cannot inject commands.
     ISLAND_MINS="$mins" ISLAND_LABEL="$label" \
-    ISLAND_PID_FILE="$pid_file" ISLAND_END_FILE="$end_file" \
+    ISLAND_PID_FILE="$pid_file" ISLAND_END_FILE="$end_file" ISLAND_TOAST="$toast" \
     nohup bash -c '
       sleep $(( ISLAND_MINS * 60 ))
-      "$HOME/.local/bin/island-toast" "$ISLAND_LABEL done"
+      "$ISLAND_TOAST" "$ISLAND_LABEL done"
       if command -v paplay >/dev/null 2>&1; then
         paplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || true
       fi

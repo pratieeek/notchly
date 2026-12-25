@@ -6,7 +6,7 @@ if command -v upower >/dev/null 2>&1; then
   bat_path=$(upower -e 2>/dev/null | grep -i bat | head -1 || true)
 fi
 if [ -z "$bat_path" ]; then
-  "$HOME/.local/bin/island-toast" "🔋 No battery found"
+  "$(dirname "$0")/island-toast" "🔋 No battery found"; echo "🔋 No battery found"
   exit 0
 fi
 info=$(upower -i "$bat_path" 2>/dev/null || true)
@@ -20,7 +20,7 @@ case "$state" in
 esac
 if [ "${1:-}" = "--animate" ] && [ "$state" = "charging" ]; then
   for frame in "⚡ ▁" "⚡ ▁▂" "⚡ ▁▂▃" "⚡ ▁▂▃▄ $pct"; do
-    "$HOME/.local/bin/island-toast" "$frame"; sleep 0.4
+    "$(dirname "$0")/island-toast" "$frame"; sleep 0.4
   done
 fi
-"$HOME/.local/bin/island-toast" "$icon $pct"
+"$(dirname "$0")/island-toast" "$icon $pct"; echo "$icon $pct"

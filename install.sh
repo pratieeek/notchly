@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install Dynamic Island v2 helpers for the current user. No root needed.
+# Install Notchly helpers for the current user. No root needed.
 set -eu
 cd "$(dirname "$0")"
 

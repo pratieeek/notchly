@@ -4,17 +4,17 @@
 # No keys stored, no network unless your ISLAND_AI_CMD does it.
 set -u
 q="$*"; [ -z "$q" ] && q="hello"
-"$HOME/.local/bin/island-toast" thinking "🤖 Thinking: $q"
+"$(dirname "$0")/island-toast" thinking "🤖 Thinking: $q"
 if [ -n "${ISLAND_AI_CMD:-}" ]; then
   ans=$(timeout 30 "$ISLAND_AI_CMD" "$q" 2>/dev/null | head -c 240)
 else
   case "$(printf %s "$q" | tr A-Z a-z)" in
     *time*) ans="It is $(date +%H:%M)";;
     *date*|*day*) ans="$(date '+%A %d %B %Y')";;
-    *battery*) ans=$("$HOME/.local/bin/island-charge" 2>/dev/null);;
-    *stats*|*cpu*|*ram*) ans=$("$HOME/.local/bin/island-stats" 2>/dev/null);;
+    *battery*) ans=$("$(dirname "$0")/island-charge" 2>/dev/null);;
+    *stats*|*cpu*|*ram*) ans=$("$(dirname "$0")/island-stats" 2>/dev/null);;
     *) ans="Set ISLAND_AI_CMD=/path/to/your-ai for full AI. Try: time, date, battery, stats";;
   esac
 fi
 [ -z "${ans:-}" ] && ans="No answer"
-"$HOME/.local/bin/island-toast" "🤖 $ans"; echo "$ans"
+"$(dirname "$0")/island-toast" "🤖 $ans"; echo "$ans"
