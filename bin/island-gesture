@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Notchly gestures: island-gesture <gesture>
+
+  volume-up | volume-down | mute
+  brightness-up | brightness-down
+  swipe-left   next track        swipe-right  previous track
+  swipe-up     stats toast       swipe-down   play/pause
+  scroll-up [volume|brightness]    (default volume)
+  scroll-down [volume|brightness]
+  list
+
+Uses wpctl/pactl for volume and brightnessctl for brightness when
+available; always toasts the result to the island. No root, no network.
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+BIN = os.path.expanduser("~/.local/bin")
+
+
+def toast(msg):
+    helper = os.path.join(BIN, "island-toast")
+    if os.path.exists(helper):
+        subprocess.run([helper, msg], check=False)
+    print(msg)
+
+
+def run(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def volume(direction):
+    """direction: +1, -1, or 0 for mute toggle. Returns toast text."""
+    if shutil.which("wpctl"):
+        if direction == 0:
+            run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+        else:
+            step = "5%+" if direction > 0 else "5%-"
+            run(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", step])
+        out = run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"])
+        if out and out.stdout.strip():
+            parts = out.stdout.split()
+            try:
+                pct = round(float(parts[1]) * 100)
+            except (IndexError, ValueError):
+                pct = None
+            muted = "MUTED" in out.stdout
+            if pct is not None:
+                return f"🔇 Muted · {pct}%" if muted else f"🔊 Volume {pct}%"
+    if shutil.which("pactl"):
+        if direction == 0:
+            run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"])
+        else:
+            run(["pactl", "set-sink-volume", "@DEFAULT_SINK@",
+                 "+5%" if direction > 0 else "-5%"])
+        out = run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"])
+        if out and "%" in out.stdout:
+            pct = out.stdout.split("%")[0].split()[-1]
+            return f"🔊 Volume {pct}%"
+    return "🔊 Volume control unavailable (install wpctl or pactl)"
+
+
+def brightness(direction):
+    if shutil.which("brightnessctl"):
+        run(["brightnessctl", "set", "5%+" if direction > 0 else "5%-"])
+        out = run(["brightnessctl", "-m"])
+        if out and "," in out.stdout:
+            # machine format: device,class,current,percent,max
+            pct = out.stdout.strip().split(",")[3] if len(out.stdout.strip().split(",")) > 3 else ""
+            if pct:
+                return f"☀️ Brightness {pct}"
+        return "☀️ Brightness " + ("up" if direction > 0 else "down")
+    # GNOME fallback: SettingsDaemon Power Screen Brightness (0-100).
+    if shutil.which("gdbus"):
+        base = ["gdbus", "call", "--session", "--dest",
+                "org.gnome.SettingsDaemon.Power", "--object-path",
+                "/org/gnome/SettingsDaemon/Power", "--method"]
+        out = run(base + ["org.freedesktop.DBus.Properties.Get",
+                          "org.gnome.SettingsDaemon.Power.Screen", "Brightness"])
+        if out and out.returncode == 0:
+            import re
+            m = re.search(r"<(\d+)>", out.stdout)
+            if m:
+                level = max(5, min(100, int(m.group(1)) + 5 * direction))
+                run(base + ["org.freedesktop.DBus.Properties.Set",
+                            "org.gnome.SettingsDaemon.Power.Screen",
+                            "Brightness", f"<int32 {level}>"])
+                return f"☀️ Brightness {level}%"
+    return "☀️ Brightness control unavailable (install brightnessctl)"
+
+
+def music(cmd):
+    helper = os.path.join(BIN, "island-music")
+    if os.path.exists(helper):
+        subprocess.run([helper, cmd], check=False)
+    else:
+        toast(f"🎵 Music {cmd}")
+
+
+GESTURES = {
+    "volume-up": lambda: toast(volume(+1)),
+    "volume-down": lambda: toast(volume(-1)),
+    "mute": lambda: toast(volume(0)),
+    "brightness-up": lambda: toast(brightness(+1)),
+    "brightness-down": lambda: toast(brightness(-1)),
+    "swipe-left": lambda: music("next"),
+    "swipe-right": lambda: music("prev"),
+    "swipe-down": lambda: music("toggle"),
+}
+
+
+def main(argv):
+    if not argv or argv[0] in ("list", "help", "--help", "-h"):
+        print(__doc__.strip())
+        return 0
+    gesture = argv[0].lower()
+    if gesture == "swipe-up":
+        helper = os.path.join(BIN, "island-stats")
+        if os.path.exists(helper):
+            subprocess.run([helper], check=False)
+        else:
+            toast("📊 Stats unavailable")
+        return 0
+    if gesture in ("scroll-up", "scroll-down"):
+        target = (argv[1].lower() if len(argv) > 1 else "volume")
+        direction = +1 if gesture == "scroll-up" else -1
+        if target == "brightness":
+            toast(brightness(direction))
+        elif target == "volume":
+            toast(volume(direction))
+        else:
+            print("Usage: island-gesture scroll-up|scroll-down [volume|brightness]")
+            return 2
+        return 0
+    action = GESTURES.get(gesture)
+    if action is None:
+        print(f"Unknown gesture: {gesture}\n")
+        print(__doc__.strip())
+        return 2
+    action()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

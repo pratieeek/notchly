@@ -1,6 +1,6 @@
 #!/bin/bash
 cat <<'HELP'
-Dynamic Island v2.6 commands:
+Notchly v3.0 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop
@@ -27,5 +27,7 @@ island-ai "what time"     AI assistant toast (ISLAND_AI_CMD for full AI)
   island-iphone-server [--lan]  iPhone Shortcut endpoint (docs/IPHONE-SHORTCUT.md)
   island-gnome-css apply|restore|status  morph animation CSS
   island-glass 0-100|solid|light|medium|full|status  you decide glassiness
+  island-shortcuts install|list|status|uninstall  Super+I/T/M + more
+  island-gesture swipe-left|right|up|down, scroll-up|down [volume|brightness]
 Screenshot saved in ~/Pictures/Screenshots auto-toasts.
 HELP

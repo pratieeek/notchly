@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dynamic Island for Windows (v2.6).
+"""Dynamic Island for Windows (v3.0).
 
 A lightweight, standard-library-only floating island pinned to the top
 centre of the screen. Shows toasts, a timer/Pomodoro, system stats and
@@ -28,7 +28,7 @@ import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "2.9.0"
+VERSION = "3.0.0"
 
 
 # ---------------------------------------------------------------- toasts
@@ -41,6 +41,61 @@ def write_toast(message: str, state: str = "reply") -> None:
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(f"{state}|{clean}\n")
     os.replace(tmp, STATE_FILE)
+
+
+# ------------------------------------------------- gestures + shortcuts (v3.0)
+# Global hotkeys use Win+Alt so they never fight Windows' own Win+I
+# (Settings) etc. Registration is best-effort: a combo already taken by
+# another app is skipped, never an error.
+HOTKEYS = {
+    1: ("Win+Alt+I", "stats"),    # island stats
+    2: ("Win+Alt+T", "timer"),    # Pomodoro timer
+    3: ("Win+Alt+M", "music"),    # music play/pause
+    4: ("Win+Alt+Up", "volume-up"),
+    5: ("Win+Alt+Down", "volume-down"),
+    6: ("Win+Alt+Left", "prev"),
+    7: ("Win+Alt+Right", "next"),
+}
+_VK = {"I": 0x49, "T": 0x54, "M": 0x4D, "Up": 0x26, "Down": 0x28,
+       "Left": 0x25, "Right": 0x27}
+_MEDIA_KEYS = {"music": 0xB3, "next": 0xB0, "prev": 0xB1,
+               "volume-up": 0xAF, "volume-down": 0xAE, "mute": 0xAD}
+
+
+def send_media_key(action: str) -> bool:
+    """Send a Windows media/volume key (stdlib ctypes, no admin)."""
+    vk = _MEDIA_KEYS.get(action)
+    if vk is None or sys.platform != "win32":
+        return False
+    user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+    user32.keybd_event(vk, 0, 0, 0)        # key down
+    user32.keybd_event(vk, 0, 2, 0)        # key up (KEYEVENTF_KEYUP)
+    return True
+
+
+def gesture_text(action: str) -> str:
+    """Run a gesture action and return its toast text."""
+    labels = {"volume-up": "🔊 Volume up", "volume-down": "🔉 Volume down",
+              "mute": "🔇 Mute toggled", "music": "🎵 Music play/pause",
+              "next": "⏭ Next track", "prev": "⏮ Previous track",
+              "brightness-up": "☀️ Brightness: use your laptop keys on Windows",
+              "brightness-down": "☀️ Brightness: use your laptop keys on Windows"}
+    if action in _MEDIA_KEYS:
+        if not send_media_key(action):
+            return labels[action] + " (Windows only)"
+    return labels.get(action, f"Unknown gesture: {action}")
+
+
+def shortcuts_text() -> str:
+    lines = ["Notchly shortcuts (Windows, while island is running):"]
+    lines += [f"  {combo:<14} {action}" for combo, action in HOTKEYS.values()]
+    lines += ["", "Gestures on the island:",
+              "  Mouse wheel        volume up/down",
+              "  Middle-click       music play/pause",
+              "  Double-click       stats",
+              "  Click              expand/shrink    Drag  move",
+              "  Right-click        menu"]
+    return "\n".join(lines)
 
 
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".dynamic-island.json")
@@ -274,6 +329,10 @@ class Island:
             widget.bind("<B1-Motion>", self._motion)
             widget.bind("<ButtonRelease-1>", self._release)
             widget.bind("<Button-3>", self._menu)
+            widget.bind("<MouseWheel>", self._wheel)
+            widget.bind("<Button-2>", lambda _e: self.show(gesture_text("music")))
+            widget.bind("<Double-Button-1>", lambda _e: self.show(stats_text()))
+        self._register_hotkeys()
         self.root.after(500, self._poll)
         self.root.mainloop()
 
@@ -324,6 +383,45 @@ class Island:
                 self.show(stats_text())
         self._drag = None
 
+    def _wheel(self, event) -> None:
+        # Scroll gesture on the island = volume (delta sign = direction).
+        action = "volume-up" if getattr(event, "delta", 0) > 0 else "volume-down"
+        self.show(gesture_text(action))
+
+    def _register_hotkeys(self) -> None:
+        """Best-effort Win+Alt global hotkeys via RegisterHotKey."""
+        self._hotkeys_ok = []
+        if sys.platform != "win32":
+            return
+        MOD_ALT, MOD_WIN, MOD_NOREPEAT = 0x0001, 0x0008, 0x4000
+        user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+        for hotkey_id, (combo, _action) in HOTKEYS.items():
+            vk = _VK[combo.rsplit("+", 1)[-1]]
+            if user32.RegisterHotKey(None, hotkey_id,
+                                     MOD_WIN | MOD_ALT | MOD_NOREPEAT, vk):
+                self._hotkeys_ok.append(hotkey_id)
+
+    def _check_hotkeys(self) -> None:
+        if sys.platform != "win32" or not getattr(self, "_hotkeys_ok", None):
+            return
+        user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+
+        class _Msg(ctypes.Structure):
+            _fields_ = [("hwnd", ctypes.c_void_p), ("message", ctypes.c_uint),
+                        ("wParam", ctypes.c_size_t), ("lParam", ctypes.c_ssize_t),
+                        ("time", ctypes.c_ulong), ("pt_x", ctypes.c_long),
+                        ("pt_y", ctypes.c_long)]
+
+        msg = _Msg()
+        while user32.PeekMessageW(ctypes.byref(msg), None, 0x0312, 0x0312, 1):
+            action = HOTKEYS.get(int(msg.wParam), (None, None))[1]
+            if action == "stats":
+                self.show(stats_text())
+            elif action == "timer":
+                self.start_timer(25, "Pomodoro")
+            elif action:
+                self.show(gesture_text(action))
+
     def _menu(self, event) -> None:
         menu = self.tk.Menu(self.root, tearoff=0)
         menu.add_command(label="Stats", command=lambda: self.show(stats_text()))
@@ -333,6 +431,7 @@ class Island:
                          command=lambda: self.start_timer(25, "Pomodoro"))
         menu.add_command(label="Downloads", command=lambda: self.show(downloads_text()))
         menu.add_command(label="Check for updates", command=lambda: self.show(check_update()))
+        menu.add_command(label="Shortcuts", command=lambda: self.show("Win+Alt+I stats · Win+Alt+T timer · Win+Alt+M music · wheel = volume"))
         menu.add_command(label="Settings", command=settings_gui)
         menu.add_separator()
         menu.add_command(label="Quit", command=self.root.destroy)
@@ -345,6 +444,7 @@ class Island:
         self.show(f"⏱ {self.timer_label} {minutes:g} min")
 
     def _poll(self) -> None:
+        self._check_hotkeys()
         # External toasts from the CLI helpers / Linux-format state file.
         try:
             with open(STATE_FILE, encoding="utf-8") as fh:
@@ -396,10 +496,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--downloads", action="store_true", help="download progress toast")
     parser.add_argument("--call", metavar="NAME", help="incoming call toast")
     parser.add_argument("--message", nargs="+", metavar="TEXT", help="message toast")
+    parser.add_argument("--shortcuts", action="store_true",
+                        help="list keyboard shortcuts + gestures")
+    parser.add_argument("--gesture", metavar="ACTION",
+                        help="volume-up|volume-down|mute|music|next|prev")
     args = parser.parse_args(argv)
 
     if args.version:
         print(VERSION)
+        return 0
+    if args.shortcuts:
+        print(shortcuts_text())
+        return 0
+    if args.gesture:
+        write_toast(gesture_text(args.gesture))
         return 0
     if args.settings:
         settings_gui(); return 0

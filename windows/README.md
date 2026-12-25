@@ -1,4 +1,4 @@
-# Dynamic Island for Windows — v2.2
+# Dynamic Island for Windows — v3.0
 
 A lightweight floating island pinned to the top centre of your screen:
 toasts, timer/Pomodoro, system stats and now-playing. Standard-library
@@ -32,6 +32,15 @@ python "$env:LOCALAPPDATA\DynamicIsland\dynamic_island.py" --timer 25 Focus
 python "$env:LOCALAPPDATA\DynamicIsland\dynamic_island.py" --stats
 python "$env:LOCALAPPDATA\DynamicIsland\dynamic_island.py" --nowplaying
 ```
+
+## Shortcuts + gestures (v3.0)
+
+While the island runs: `Win+Alt+I` stats, `Win+Alt+T` Pomodoro,
+`Win+Alt+M` music play/pause, `Win+Alt+Up/Down` volume,
+`Win+Alt+Left/Right` previous/next track. On the island itself:
+mouse wheel = volume, middle-click = play/pause, double-click = stats.
+Full list: `python dynamic_island.py --shortcuts` and
+[../docs/SHORTCUTS.md](../docs/SHORTCUTS.md).
 
 Now-playing uses the optional `winsdk` package
 (`pip install winsdk`); without it the island tells you so instead of

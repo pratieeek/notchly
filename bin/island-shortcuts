@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Notchly keyboard shortcuts (GNOME): island-shortcuts list|install|uninstall|status
+
+  Super+I            island stats
+  Super+T            Pomodoro timer (25 min)
+  Super+M            music play/pause
+  Ctrl+Super+Up      volume up        Ctrl+Super+Down  volume down
+  Ctrl+Super+Left    previous track   Ctrl+Super+Right next track
+  Ctrl+Super+B       brightness up    Ctrl+Super+Shift+B brightness down
+
+Install writes GNOME custom keybindings (user level, no root) and
+preserves your existing custom shortcuts. Uninstall removes only the
+Notchly ones. On non-GNOME desktops, `list` still shows the bindings
+to add manually in your desktop's keyboard settings.
+"""
+import os
+import re
+import subprocess
+import sys
+
+BIN = os.path.expanduser("~/.local/bin")
+SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
+BASE = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings"
+
+# (slug, display name, command args, GNOME binding)
+SHORTCUTS = [
+    ("notchly-stats", "Notchly Stats", "island-stats", "<Super>i"),
+    ("notchly-timer", "Notchly Pomodoro Timer", "island-timer pomodoro", "<Super>t"),
+    ("notchly-music", "Notchly Music Play/Pause", "island-music toggle", "<Super>m"),
+    ("notchly-vol-up", "Notchly Volume Up", "island-gesture volume-up", "<Control><Super>Up"),
+    ("notchly-vol-down", "Notchly Volume Down", "island-gesture volume-down", "<Control><Super>Down"),
+    ("notchly-prev", "Notchly Previous Track", "island-gesture swipe-right", "<Control><Super>Left"),
+    ("notchly-next", "Notchly Next Track", "island-gesture swipe-left", "<Control><Super>Right"),
+    ("notchly-bright-up", "Notchly Brightness Up", "island-gesture brightness-up", "<Control><Super>b"),
+    ("notchly-bright-down", "Notchly Brightness Down", "island-gesture brightness-down", "<Control><Super><Shift>b"),
+]
+
+PRETTY = {
+    "<Super>i": "Super+I", "<Super>t": "Super+T", "<Super>m": "Super+M",
+    "<Control><Super>Up": "Ctrl+Super+Up", "<Control><Super>Down": "Ctrl+Super+Down",
+    "<Control><Super>Left": "Ctrl+Super+Left", "<Control><Super>Right": "Ctrl+Super+Right",
+    "<Control><Super>b": "Ctrl+Super+B", "<Control><Super><Shift>b": "Ctrl+Super+Shift+B",
+}
+
+
+def gsettings(*args):
+    try:
+        out = subprocess.run(["gsettings", *args], capture_output=True,
+                             text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def current_paths():
+    raw = gsettings("get", SCHEMA, "custom-keybindings")
+    if raw is None:
+        return None
+    return re.findall(r"'([^']+)'", raw)
+
+
+def set_paths(paths):
+    value = "[" + ", ".join(f"'{p}'" for p in paths) + "]"
+    return gsettings("set", SCHEMA, "custom-keybindings", value) is not None
+
+
+def path_for(slug):
+    return f"{BASE}/{slug}/"
+
+
+def cmd_list():
+    print("Notchly shortcuts:")
+    for _slug, name, command, binding in SHORTCUTS:
+        print(f"  {PRETTY[binding]:<22} {name}  ({command})")
+    print("\nGestures: island-gesture swipe-left|swipe-right|swipe-up|swipe-down,")
+    print("          island-gesture scroll-up|scroll-down [volume|brightness]")
+    return 0
+
+
+def cmd_install():
+    paths = current_paths()
+    if paths is None:
+        print("GNOME gsettings not available — add these manually:")
+        cmd_list()
+        return 1
+    for slug, name, command, binding in SHORTCUTS:
+        path = path_for(slug)
+        schema = f"{SCHEMA}.custom-keybinding:{path}"
+        full = os.path.join(BIN, command.split()[0])
+        rest = command.split()[1:]
+        cmd = " ".join([full] + rest)
+        gsettings("set", schema, "name", name)
+        gsettings("set", schema, "command", cmd)
+        gsettings("set", schema, "binding", binding)
+        if path not in paths:
+            paths.append(path)
+    if not set_paths(paths):
+        print("Failed to save keybindings.")
+        return 1
+    print("Installed Notchly shortcuts (existing shortcuts preserved):")
+    cmd_list()
+    return 0
+
+
+def cmd_uninstall():
+    paths = current_paths()
+    if paths is None:
+        print("GNOME gsettings not available; nothing to remove.")
+        return 1
+    mine = {path_for(slug) for slug, *_ in SHORTCUTS}
+    kept = [p for p in paths if p not in mine]
+    if len(kept) == len(paths):
+        print("Notchly shortcuts were not installed.")
+        return 0
+    set_paths(kept)
+    print(f"Removed {len(paths) - len(kept)} Notchly shortcuts; others kept.")
+    return 0
+
+
+def cmd_status():
+    paths = current_paths()
+    if paths is None:
+        print("GNOME gsettings not available.")
+        return 1
+    installed = [slug for slug, *_ in SHORTCUTS if path_for(slug) in paths]
+    print(f"Notchly shortcuts installed: {len(installed)}/{len(SHORTCUTS)}")
+    for slug, name, _command, binding in SHORTCUTS:
+        mark = "✓" if slug in installed else "·"
+        print(f"  {mark} {PRETTY[binding]:<22} {name}")
+    return 0 if len(installed) == len(SHORTCUTS) else 1
+
+
+def main(argv):
+    action = (argv[0].lower() if argv else "list")
+    actions = {"list": cmd_list, "install": cmd_install,
+               "uninstall": cmd_uninstall, "status": cmd_status}
+    if action in ("help", "--help", "-h"):
+        print(__doc__.strip())
+        return 0
+    if action not in actions:
+        print(__doc__.strip())
+        return 2
+    return actions[action]()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

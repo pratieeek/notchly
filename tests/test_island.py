@@ -12,5 +12,17 @@ class T(unittest.TestCase):
     def test_validate_sanitises(self): self.assertNotIn("|",mod.validate({"message":"a|b\nc"})["message"])
     def test_themes_valid(self):
         for f in (R/"themes").glob("*.json"): json.loads(f.read_text())
-    def test_version(self): self.assertEqual((R/"VERSION").read_text().strip(),"2.9.0")
+    def test_version(self): self.assertEqual((R/"VERSION").read_text().strip(),"3.0.0")
+    def test_shortcuts_list(self):
+        import subprocess
+        out=subprocess.check_output([str(R/"bin/island-shortcuts"),"list"],text=True)
+        for combo in ("Super+I","Super+T","Super+M"): self.assertIn(combo,out)
+    def test_gesture_list(self):
+        import subprocess
+        out=subprocess.check_output([str(R/"bin/island-gesture"),"list"],text=True)
+        self.assertIn("swipe-left",out)
+    def test_windows_shortcuts(self):
+        import subprocess,sys
+        out=subprocess.check_output([sys.executable,str(R/"windows/dynamic_island.py"),"--shortcuts"],text=True)
+        self.assertIn("Win+Alt+I",out)
 if __name__=="__main__": unittest.main()

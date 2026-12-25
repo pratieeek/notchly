@@ -1,4 +1,4 @@
-# Notchly — Dynamic Island for Linux & Windows — v2.9
+# Notchly — Dynamic Island for Linux & Windows — v3.0
 
 Performance: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Gallery: [docs/GALLERY.md](docs/GALLERY.md)
 
@@ -89,7 +89,15 @@ island-battery-saver on      # pause watcher to save battery
 island-glass 66               # glassiness 0-100: 0 solid, 100 full glass
 island-glass solid|light|medium|full
 island-glass status
+island-shortcuts install     # Super+I stats, Super+T timer, Super+M music
+island-shortcuts list|status|uninstall
+island-gesture swipe-left    # next track (swipe-right/up/down too)
+island-gesture scroll-up     # volume; scroll-down brightness for brightness
 ```
+
+Gestures + shortcuts on Linux and Windows: [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
+Windows hotkeys are `Win+Alt+I/T/M` (stats/timer/music) plus mouse-wheel
+volume on the island itself.
 
 Screenshots saved to `~/Pictures/Screenshots` toast automatically
 while the `island-screenshot` user service is running:
@@ -134,6 +142,18 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 `--downloads`, `--check-update`.
 
 ## Changelog
+
+### v3.0
+- **Gestures + shortcuts**: `island-shortcuts install|list|status|uninstall`
+  adds GNOME bindings `Super+I` stats, `Super+T` Pomodoro, `Super+M` music,
+  plus Ctrl+Super volume/track/brightness keys, preserving existing shortcuts.
+- `island-gesture`: swipe-left/right/up/down (track/stats/play-pause),
+  scroll-up/down for volume or brightness, mute — with honest toasts when
+  `wpctl`/`pactl`/`brightnessctl` are missing.
+- Windows: global `Win+Alt+I/T/M` hotkeys (stats/timer/music, best-effort
+  registration), Win+Alt arrows for volume/tracks, mouse-wheel volume,
+  middle-click play/pause, double-click stats, `--shortcuts` / `--gesture` CLI.
+- Docs: [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
 
 ### v2.9
 - **You decide the glassiness**: `island-glass 0-100` or presets
