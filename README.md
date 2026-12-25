@@ -1,4 +1,8 @@
-# Notchly — Dynamic Island for Linux & Windows — v2.6
+# Notchly — Dynamic Island for Linux & Windows — v2.7
+
+![Notchly logo](assets/logo.svg)
+
+Website: https://pratieeek.github.io/notchly/ · Performance: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Gallery: [docs/GALLERY.md](docs/GALLERY.md)
 
 Lightweight Dynamic Island (Notchly) for **Linux and Windows**: timers, system
 stats, battery, calendar, now-playing and toasts. On Linux these are
@@ -125,6 +129,11 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 `--downloads`, `--check-update`.
 
 ## Changelog
+
+### v2.7
+- Website + docs (GitHub Pages), logo/branding, demo polish
+- Installer/README polish, plugin/theme gallery, performance notes
+
 
 ### v2.6
 - `island-music` MPRIS controls (play/pause/toggle/next/prev/status).
