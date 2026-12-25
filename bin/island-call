@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Incoming-call toast: island-call "Name"
+island-toast "📞 Incoming call: ${*:-Unknown}"

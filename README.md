@@ -1,4 +1,4 @@
-# Dynamic Island for Linux & Windows — v2.2
+# Dynamic Island for Linux & Windows — v2.3
 
 Lightweight Dynamic Island for **Linux and Windows**: timers, system
 stats, battery, calendar, now-playing and toasts. On Linux these are
@@ -18,7 +18,15 @@ normal desktop notifications via `notify-send`:
 ISLAND_NOTIFY=1 island-toast "Hello"
 ```
 
+![Dynamic Island demo](assets/demo.gif)
+
 ## Install — Windows
+
+**Easiest:** download `DynamicIsland.exe` from the
+[latest release](https://github.com/pratieeek/dynamic-island-linux/releases/latest)
+(built by GitHub Actions with PyInstaller, no Python needed), then run it.
+Right-click the island for Settings (theme/size/position/opacity),
+Downloads, and opt-in update check.
 
 ```powershell
 git clone https://github.com/pratieeek/dynamic-island-linux.git
@@ -68,6 +76,10 @@ ISLAND_WEATHER_CITY=London island-weather
 island-github                # repo stars + notifications via gh
 island-charge --animate      # charging animation toast
 island-help                  # list commands
+island-call "Name"           # incoming-call toast
+island-message "App: hi"     # message toast
+island-update                # opt-in update check (never auto-installs)
+island-settings              # settings GUI / config
 ```
 
 Screenshots saved to `~/Pictures/Screenshots` toast automatically
@@ -104,7 +116,21 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 MIT — see [LICENSE](LICENSE).
 
+## Settings
+
+`~/.dynamic-island.json`: theme `dark|light|violet|ocean`, size
+`small|medium|large`, position `top-center|top-left|top-right|bottom-center`,
+opacity `0.5–1.0`. Windows: right-click → Settings, or
+`DynamicIsland.exe --settings`. CLI: `--call NAME`, `--message TEXT`,
+`--downloads`, `--check-update`.
+
 ## Changelog
+
+### v2.3
+- Windows `.exe` via PyInstaller + GitHub Actions release workflow.
+- Settings GUI, themes, size/position/opacity options.
+- Opt-in auto-update check (never auto-installs).
+- Call/message/download-progress toasts; demo GIF + screenshot.
 
 ### v2.2
 - **Windows support**: floating island app (`windows/dynamic_island.py`,

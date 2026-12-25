@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dynamic Island for Windows (v2.2).
+"""Dynamic Island for Windows (v2.3).
 
 A lightweight, standard-library-only floating island pinned to the top
 centre of the screen. Shows toasts, a timer/Pomodoro, system stats and
@@ -22,12 +22,13 @@ import argparse
 import ctypes
 import os
 import sys
-import threading
+import json
+import urllib.request
 import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 
 
 # ---------------------------------------------------------------- toasts
@@ -41,6 +42,86 @@ def write_toast(message: str, state: str = "reply") -> None:
         fh.write(f"{state}|{clean}\n")
     os.replace(tmp, STATE_FILE)
 
+
+CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".dynamic-island.json")
+THEMES = {
+    "dark": {"bg": "#0a0a0c", "pill": "#111114", "fg": "#ffffff", "border": "#2c2c31"},
+    "light": {"bg": "#f2f2f5", "pill": "#ffffff", "fg": "#111114", "border": "#d0d0d8"},
+    "violet": {"bg": "#150a24", "pill": "#22113d", "fg": "#f3eaff", "border": "#7c4dff"},
+    "ocean": {"bg": "#04141d", "pill": "#082a3a", "fg": "#e6f7ff", "border": "#00a8cc"},
+}
+SIZES = {"small": (280, 38), "medium": (340, 44), "large": (420, 54)}
+DEFAULT_CONFIG = {"theme": "dark", "size": "medium", "position": "top-center", "opacity": 0.94}
+
+def load_config():
+    cfg = dict(DEFAULT_CONFIG)
+    try:
+        with open(CONFIG_FILE, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict):
+            cfg.update({k: v for k, v in data.items() if k in DEFAULT_CONFIG})
+    except (OSError, ValueError):
+        pass
+    if cfg["theme"] not in THEMES: cfg["theme"] = "dark"
+    if cfg["size"] not in SIZES: cfg["size"] = "medium"
+    if cfg["position"] not in ("top-center", "top-left", "top-right", "bottom-center"):
+        cfg["position"] = "top-center"
+    try: cfg["opacity"] = min(1.0, max(0.5, float(cfg["opacity"])))
+    except (TypeError, ValueError): cfg["opacity"] = 0.94
+    return cfg
+
+def save_config(cfg):
+    tmp = CONFIG_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+    os.replace(tmp, CONFIG_FILE)
+
+def check_update():
+    """Opt-in only: query GitHub latest release, never auto-install."""
+    url = "https://api.github.com/repos/pratieeek/dynamic-island-linux/releases/latest"
+    req = urllib.request.Request(url, headers={"User-Agent": "dynamic-island/" + VERSION})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.load(resp)
+        tag = str(data.get("tag_name", "")).lstrip("v")
+        if tag and tag != VERSION:
+            return f"⬆ Update v{tag} available: {data.get('html_url','')}"
+        return f"✓ Dynamic Island v{VERSION} is up to date"
+    except Exception as exc:
+        return f"Update check failed: {exc}"
+
+def downloads_text():
+    folder = os.path.join(os.path.expanduser("~"), "Downloads")
+    try:
+        files = [os.path.join(folder, f) for f in os.listdir(folder)]
+        files = [f for f in files if os.path.isfile(f)]
+        if not files: return "⬇ Downloads empty"
+        newest = max(files, key=os.path.getmtime)
+        size = os.path.getsize(newest) / 1e6
+        partial = newest.endswith((".part", ".crdownload", ".download"))
+        return f"⬇ {'Downloading' if partial else 'Latest'}: {os.path.basename(newest)[:60]} · {size:.1f} MB"
+    except OSError:
+        return "⬇ Downloads unavailable"
+
+def settings_gui():
+    import tkinter as tk
+    from tkinter import ttk
+    cfg = load_config()
+    win = tk.Tk(); win.title("Dynamic Island Settings"); win.geometry("340x300")
+    vars_ = {}
+    for i, (key, values) in enumerate([("theme", list(THEMES)), ("size", list(SIZES)),
+            ("position", ["top-center", "top-left", "top-right", "bottom-center"])]):
+        tk.Label(win, text=key.title()).grid(row=i, column=0, padx=12, pady=10, sticky="w")
+        vars_[key] = tk.StringVar(value=cfg[key])
+        ttk.Combobox(win, textvariable=vars_[key], values=values, state="readonly").grid(row=i, column=1, padx=12)
+    tk.Label(win, text="Opacity").grid(row=3, column=0, padx=12, pady=10, sticky="w")
+    opacity = tk.DoubleVar(value=cfg["opacity"])
+    tk.Scale(win, from_=0.5, to=1.0, resolution=0.02, orient="horizontal", variable=opacity).grid(row=3, column=1)
+    def save():
+        cfg.update({k: v.get() for k, v in vars_.items()}); cfg["opacity"] = opacity.get()
+        save_config(cfg); write_toast("⚙ Settings saved — restart island to apply"); win.destroy()
+    tk.Button(win, text="Save", command=save).grid(row=4, column=1, pady=16, sticky="e")
+    win.mainloop()
 
 # ----------------------------------------------------------------- stats
 class _MemoryStatus(ctypes.Structure):
@@ -144,34 +225,37 @@ def nowplaying_text() -> str:
 class Island:
     """Floating pill window: top centre, always on top, drag to move."""
 
-    WIDTH, HEIGHT = 340, 44
     EXPANDED_H = 92
 
     def __init__(self) -> None:
         import tkinter as tk
 
         self.tk = tk
+        self.cfg = load_config(); self.theme = THEMES[self.cfg["theme"]]
+        self.WIDTH, self.HEIGHT = SIZES[self.cfg["size"]]
         self.root = tk.Tk()
         self.root.title("Dynamic Island")
         self.root.overrideredirect(True)          # no title bar
         self.root.attributes("-topmost", True)
         try:
-            self.root.attributes("-alpha", 0.94)
+            self.root.attributes("-alpha", self.cfg["opacity"])
         except tk.TclError:
             pass
-        screen_w = self.root.winfo_screenwidth()
-        x = (screen_w - self.WIDTH) // 2
-        self.root.geometry(f"{self.WIDTH}x{self.HEIGHT}+{x}+8")
-        self.root.configure(bg="#0a0a0c")
+        screen_w = self.root.winfo_screenwidth(); screen_h = self.root.winfo_screenheight()
+        pos = self.cfg["position"]
+        x = 12 if pos == "top-left" else screen_w - self.WIDTH - 12 if pos == "top-right" else (screen_w - self.WIDTH) // 2
+        y = screen_h - self.HEIGHT - 48 if pos == "bottom-center" else 8
+        self.root.geometry(f"{self.WIDTH}x{self.HEIGHT}+{x}+{y}")
+        self.root.configure(bg=self.theme["bg"])
 
         self.canvas = tk.Canvas(
             self.root, width=self.WIDTH, height=self.EXPANDED_H,
-            bg="#0a0a0c", highlightthickness=0,
+            bg=self.theme["bg"], highlightthickness=0,
         )
         self.canvas.pack(fill="both", expand=True)
         self._pill(self.WIDTH, self.HEIGHT)
         self.label = tk.Label(
-            self.root, text="● Dynamic Island", fg="#ffffff", bg="#0a0a0c",
+            self.root, text="● Dynamic Island", fg=self.theme["fg"], bg=self.theme["bg"],
             font=("Segoe UI", 11), wraplength=self.WIDTH - 40,
         )
         self.label.place(relx=0.5, rely=0.5, anchor="center")
@@ -195,15 +279,15 @@ class Island:
         self.canvas.delete("pill")
         r = height // 2
         # Rounded pill from two circles + rectangle (Tk has no round rect).
-        self.canvas.create_oval(2, 2, height, height - 2, fill="#111114",
-                                outline="#2c2c31", tags="pill")
+        self.canvas.create_oval(2, 2, height, height - 2, fill=self.theme["pill"],
+                                outline=self.theme["border"], tags="pill")
         self.canvas.create_oval(width - height, 2, width - 2, height - 2,
-                                fill="#111114", outline="#2c2c31", tags="pill")
+                                fill=self.theme["pill"], outline=self.theme["border"], tags="pill")
         self.canvas.create_rectangle(r, 2, width - r, height - 2,
-                                     fill="#111114", outline="", tags="pill")
-        self.canvas.create_line(r, 2, width - r, 2, fill="#2c2c31", tags="pill")
+                                     fill=self.theme["pill"], outline="", tags="pill")
+        self.canvas.create_line(r, 2, width - r, 2, fill=self.theme["border"], tags="pill")
         self.canvas.create_line(r, height - 2, width - r, height - 2,
-                                fill="#2c2c31", tags="pill")
+                                fill=self.theme["border"], tags="pill")
 
     def show(self, text: str) -> None:
         self.label.configure(text=text[:160])
@@ -244,6 +328,9 @@ class Island:
                          command=lambda: self.show(nowplaying_text()))
         menu.add_command(label="Pomodoro 25 min",
                          command=lambda: self.start_timer(25, "Pomodoro"))
+        menu.add_command(label="Downloads", command=lambda: self.show(downloads_text()))
+        menu.add_command(label="Check for updates", command=lambda: self.show(check_update()))
+        menu.add_command(label="Settings", command=settings_gui)
         menu.add_separator()
         menu.add_command(label="Quit", command=self.root.destroy)
         menu.tk_popup(event.x_root, event.y_root)
@@ -301,11 +388,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--nowplaying", action="store_true",
                         help="now-playing toast")
     parser.add_argument("--version", action="store_true")
+    parser.add_argument("--settings", action="store_true", help="open settings GUI")
+    parser.add_argument("--check-update", action="store_true", help="opt-in update check")
+    parser.add_argument("--downloads", action="store_true", help="download progress toast")
+    parser.add_argument("--call", metavar="NAME", help="incoming call toast")
+    parser.add_argument("--message", nargs="+", metavar="TEXT", help="message toast")
     args = parser.parse_args(argv)
 
     if args.version:
         print(VERSION)
         return 0
+    if args.settings:
+        settings_gui(); return 0
+    if args.check_update:
+        write_toast(check_update()); return 0
+    if args.downloads:
+        write_toast(downloads_text()); return 0
+    if args.call:
+        write_toast(f"📞 Incoming call: {args.call}"); return 0
+    if args.message:
+        write_toast("💬 " + " ".join(args.message)); return 0
     if args.toast:
         write_toast(args.toast)
         return 0

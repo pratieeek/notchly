@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Message toast: island-message "App: text"
+island-toast "💬 ${*:-New message}"

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Settings GUI (shared config ~/.dynamic-island.json) via Windows app module.
+DIR="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -f "$DIR/windows/dynamic_island.py" ]; then exec python3 "$DIR/windows/dynamic_island.py" --settings; fi
+echo "Config: ~/.dynamic-island.json (theme dark|light|violet|ocean, size small|medium|large, position top-center|top-left|top-right|bottom-center, opacity 0.5-1.0)"
+cat ~/.dynamic-island.json 2>/dev/null || echo '{}'
