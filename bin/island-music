@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Music controls via MPRIS: island-music play|pause|toggle|next|prev|status"""
+import subprocess,sys,os,re
+cmd=(sys.argv[1] if len(sys.argv)>1 else "toggle").lower()
+methods={"play":"Play","pause":"Pause","toggle":"PlayPause","next":"Next","prev":"Previous","previous":"Previous","stop":"Stop"}
+def toast(m): subprocess.run([os.path.expanduser("~/.local/bin/island-toast"),m]); print(m)
+try:
+    out=subprocess.check_output(["gdbus","call","--session","--dest","org.freedesktop.DBus","--object-path","/org/freedesktop/DBus","--method","org.freedesktop.DBus.ListNames"],text=True,timeout=5)
+except Exception:
+    # Windows / no D-Bus: media keys are not sent without extra deps; be honest.
+    toast("🎵 Music controls need a Linux MPRIS player (or Windows media keys)"); sys.exit(0)
+players=re.findall(r"'(org\.mpris\.MediaPlayer2\.[^']+)'",out)
+if not players: toast("🎵 Nothing playing"); sys.exit(0)
+if cmd=="status":
+    subprocess.run([os.path.expanduser("~/.local/bin/island-nowplaying")]); sys.exit(0)
+if cmd not in methods: print("Usage: island-music play|pause|toggle|next|prev|status"); sys.exit(2)
+for p in players:
+    r=subprocess.run(["gdbus","call","--session","--dest",p,"--object-path","/org/mpris/MediaPlayer2","--method",f"org.mpris.MediaPlayer2.Player.{methods[cmd]}"],capture_output=True,text=True,timeout=5)
+    if r.returncode==0: break
+toast(f"🎵 Music {cmd}")

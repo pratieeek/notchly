@@ -1,0 +1,25 @@
+#!/bin/bash
+# Apply/restore morph-animation CSS for the GNOME Dynamic Island extension.
+# Backs up the extension stylesheet first. Relogin may be needed to see it.
+set -eu
+EXT="$HOME/.local/share/gnome-shell/extensions/dynamic-island@bjagetic"
+CSS="$EXT/stylesheet.css"; BAK="$EXT/stylesheet.css.island-v25.bak"
+MARK="/* island-v25-morph */"
+case "${1:-status}" in
+  apply)
+    [ -f "$CSS" ] || { echo "GNOME island extension not found: $EXT"; exit 1; }
+    [ -f "$BAK" ] || cp "$CSS" "$BAK"
+    grep -q "island-v25-morph" "$CSS" || cat >> "$CSS" <<'CSS'
+
+/* island-v25-morph */
+.dynamic-island, .dynamic-island * {
+  transition-property: width, height, border-radius, background-color, opacity, padding;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+CSS
+    echo "Morph CSS applied. Logout/login if it does not refresh." ;;
+  restore)
+    [ -f "$BAK" ] && cp "$BAK" "$CSS" && echo "Restored original stylesheet." || echo "No backup found." ;;
+  *) [ -f "$CSS" ] && grep -q "island-v25-morph" "$CSS" && echo "morph CSS: applied" || echo "morph CSS: not applied" ;;
+esac

@@ -1,0 +1,12 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: for f in bin/island-* install.sh uninstall.sh; do bash -n "$f" 2>/dev/null || python3 -m py_compile "$f"; done
+      - run: python3 -m py_compile windows/dynamic_island.py bin/island-iphone-server bin/island-music
+      - run: python3 -m unittest discover -s tests -v

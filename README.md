@@ -1,4 +1,4 @@
-# Dynamic Island for Linux & Windows — v2.4
+# Dynamic Island for Linux & Windows — v2.5
 
 Lightweight Dynamic Island for **Linux and Windows**: timers, system
 stats, battery, calendar, now-playing and toasts. On Linux these are
@@ -125,6 +125,15 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 `--downloads`, `--check-update`.
 
 ## Changelog
+
+### v2.5
+- `island-music` MPRIS controls (play/pause/toggle/next/prev/status).
+- `island-iphone-server`: token-protected local endpoint + iPhone
+  Shortcut guide ([docs/IPHONE-SHORTCUT.md](docs/IPHONE-SHORTCUT.md)).
+- Morph-animation CSS for the GNOME island (`island-gnome-css`),
+  fork notes in [docs/GNOME.md](docs/GNOME.md).
+- Theme/plugin gallery ([docs/GALLERY.md](docs/GALLERY.md), `themes/`).
+- Tests + CI workflow. Windows app unchanged apart from version.
 
 ### v2.4
 - Windows `.exe` via PyInstaller + GitHub Actions release workflow.

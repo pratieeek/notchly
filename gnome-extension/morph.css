@@ -1,0 +1,7 @@
+/* Dynamic Island v2.5 morph animation — append to the GNOME island
+   extension stylesheet (island-gnome-css apply does this with backup). */
+.dynamic-island, .dynamic-island * {
+  transition-property: width, height, border-radius, background-color, opacity, padding;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}

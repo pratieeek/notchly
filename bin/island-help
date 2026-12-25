@@ -1,6 +1,6 @@
 #!/bin/bash
 cat <<'HELP'
-Dynamic Island v2.4 commands:
+Dynamic Island v2.5 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop
@@ -23,5 +23,8 @@ island-ai "what time"     AI assistant toast (ISLAND_AI_CMD for full AI)
   island-qr "https://..."   QR share image
   island-drop file          copy to ~/IslandDrop
   island-plugin list|run NAME
+  island-music toggle|next|prev|status
+  island-iphone-server [--lan]  iPhone Shortcut endpoint (docs/IPHONE-SHORTCUT.md)
+  island-gnome-css apply|restore|status  morph animation CSS
 Screenshot saved in ~/Pictures/Screenshots auto-toasts.
 HELP
