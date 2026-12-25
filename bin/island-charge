@@ -1,0 +1,21 @@
+#!/bin/bash
+# Toast charging / battery state in the Dynamic Island.
+set -u
+bat_path=""
+if command -v upower >/dev/null 2>&1; then
+  bat_path=$(upower -e 2>/dev/null | grep -i bat | head -1 || true)
+fi
+if [ -z "$bat_path" ]; then
+  "$HOME/.local/bin/island-toast" "🔋 No battery found"
+  exit 0
+fi
+info=$(upower -i "$bat_path" 2>/dev/null || true)
+pct=$(printf '%s\n' "$info" | awk '/percentage/{print $2}')
+state=$(printf '%s\n' "$info" | awk '/state:/{print $2}')
+case "$state" in
+  charging)       icon="⚡ Charging" ;;
+  fully-charged)  icon="🔋 Full" ;;
+  discharging)    icon="🔋 Battery" ;;
+  *)              icon="🔋 ${state:-Battery}" ;;
+esac
+"$HOME/.local/bin/island-toast" "$icon $pct"

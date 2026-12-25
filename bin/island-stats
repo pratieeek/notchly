@@ -1,0 +1,20 @@
+#!/bin/bash
+# Toast CPU / RAM / Wi-Fi / battery in the Dynamic Island.
+set -u
+cpu=$(top -bn1 | awk '/Cpu\(s\)/{printf "%.0f", 100 - $8}')
+ram=$(free -m | awk '/Mem:/{printf "%.1f/%.1fGB", $3 / 1024, $2 / 1024}')
+wifi=""
+if command -v nmcli >/dev/null 2>&1; then
+  wifi=$(nmcli -t -f active,ssid,signal dev wifi 2>/dev/null \
+    | awk -F: '$1 == "yes" {print $2 " " $3 "%"; exit}')
+fi
+[ -z "$wifi" ] && wifi="WiFi off"
+bat=""
+if command -v upower >/dev/null 2>&1; then
+  bat_path=$(upower -e 2>/dev/null | grep -i bat | head -1 || true)
+  if [ -n "$bat_path" ]; then
+    bat=$(upower -i "$bat_path" 2>/dev/null | awk '/percentage/{print $2}')
+  fi
+fi
+[ -z "$bat" ] && bat="n/a"
+"$HOME/.local/bin/island-toast" "CPU ${cpu}% · RAM $ram · $wifi · Battery $bat"

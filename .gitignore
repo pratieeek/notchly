@@ -1,0 +1,17 @@
+# Local state / runtime files
+.jeeves-state
+*.pid
+*.end
+
+# Editor / OS noise
+*.swp
+*~
+.DS_Store
+__pycache__/
+
+# Never commit credentials or local config
+.env
+*.key
+*.pem
+credentials*
+*secret*

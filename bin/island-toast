@@ -1,0 +1,17 @@
+#!/bin/bash
+# island-toast [state] message...  state: reply|thinking|listening
+# Writes "state|message" to ~/.jeeves-state for a Dynamic Island
+# extension/service that watches that file. Set ISLAND_NOTIFY=1 to also
+# send a desktop notification via notify-send.
+set -u
+state=reply
+case "${1:-}" in
+  reply|thinking|listening) state=$1; shift ;;
+esac
+msg="$*"
+msg=${msg//$'\n'/ }
+msg=${msg//|/ }
+printf '%s|%s\n' "$state" "$msg" > "$HOME/.jeeves-state"
+if [ "${ISLAND_NOTIFY:-0}" = "1" ] && command -v notify-send >/dev/null 2>&1; then
+  notify-send "Dynamic Island" "$msg"
+fi

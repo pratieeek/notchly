@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+import os,re,datetime,subprocess
+ics=os.path.expanduser("~/.local/share/evolution/calendar/system/calendar.ics")
+now=datetime.datetime.now(); best=None
+try: text=open(ics,errors="ignore").read()
+except: text=""
+for ev in text.split("BEGIN:VEVENT")[1:]:
+    m=re.search(r"DTSTART[^:]*:(\d{8}(?:T\d{6})?)",ev); s=re.search(r"SUMMARY:(.+)",ev)
+    if not m or not s: continue
+    v=m.group(1)
+    try: dt=datetime.datetime.strptime(v,"%Y%m%dT%H%M%S") if "T" in v else datetime.datetime.strptime(v,"%Y%m%d")
+    except: continue
+    if dt>=now and (best is None or dt<best[0]): best=(dt,s.group(1).strip())
+msg=f"Next: {best[1]} · {best[0]:%a %d %b %I:%M %p}" if best else "No upcoming calendar events"
+subprocess.run([os.path.expanduser("~/.local/bin/island-toast"),msg])
+print(msg)
