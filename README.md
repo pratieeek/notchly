@@ -1,4 +1,4 @@
-# Notchly — Dynamic Island for Linux & Windows — v2.8
+# Notchly — Dynamic Island for Linux & Windows — v2.9
 
 Performance: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Gallery: [docs/GALLERY.md](docs/GALLERY.md)
 
@@ -86,6 +86,9 @@ island-store list            # bundled plugin/theme store (offline)
 island-store install-theme ocean
 island-perf                  # load/RAM/battery toast
 island-battery-saver on      # pause watcher to save battery
+island-glass 66               # glassiness 0-100: 0 solid, 100 full glass
+island-glass solid|light|medium|full
+island-glass status
 ```
 
 Screenshots saved to `~/Pictures/Screenshots` toast automatically
@@ -131,6 +134,13 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 `--downloads`, `--check-update`.
 
 ## Changelog
+
+### v2.9
+- **You decide the glassiness**: `island-glass 0-100` or presets
+  `solid|light|medium|full`, applies GNOME island CSS opacity/gradient/
+  border live and saves to `~/.dynamic-island.json`.
+- Settings GUI glassiness slider (0 solid – 100 full glass) on Windows,
+  shared config with Linux.
 
 ### v2.8
 - Native GNOME reader extension (watches `~/.jeeves-state`, fallback renderer).

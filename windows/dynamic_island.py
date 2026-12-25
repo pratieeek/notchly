@@ -28,7 +28,7 @@ import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "2.8.0"
+VERSION = "2.9.0"
 
 
 # ---------------------------------------------------------------- toasts
@@ -51,7 +51,7 @@ THEMES = {
     "ocean": {"bg": "#04141d", "pill": "#082a3a", "fg": "#e6f7ff", "border": "#00a8cc"},
 }
 SIZES = {"small": (280, 38), "medium": (340, 44), "large": (420, 54)}
-DEFAULT_CONFIG = {"theme": "dark", "size": "medium", "position": "top-center", "opacity": 0.94}
+DEFAULT_CONFIG = {"theme": "dark", "size": "medium", "position": "top-center", "opacity": 0.94, "glassiness": 66}
 
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
@@ -66,8 +66,10 @@ def load_config():
     if cfg["size"] not in SIZES: cfg["size"] = "medium"
     if cfg["position"] not in ("top-center", "top-left", "top-right", "bottom-center"):
         cfg["position"] = "top-center"
-    try: cfg["opacity"] = min(1.0, max(0.5, float(cfg["opacity"])))
-    except (TypeError, ValueError): cfg["opacity"] = 0.94
+    try: cfg["glassiness"] = min(100, max(0, int(cfg["glassiness"])))
+    except (TypeError, ValueError): cfg["glassiness"] = 66
+    # Glassiness drives window opacity: 0=solid, 100=full glass.
+    cfg["opacity"] = round(min(1.0, max(0.5, 0.95 - 0.60 * cfg["glassiness"] / 100.0)), 2)
     return cfg
 
 def save_config(cfg):
@@ -107,20 +109,21 @@ def settings_gui():
     import tkinter as tk
     from tkinter import ttk
     cfg = load_config()
-    win = tk.Tk(); win.title("Dynamic Island Settings"); win.geometry("340x300")
+    win = tk.Tk(); win.title("Dynamic Island Settings"); win.geometry("340x360")
     vars_ = {}
     for i, (key, values) in enumerate([("theme", list(THEMES)), ("size", list(SIZES)),
             ("position", ["top-center", "top-left", "top-right", "bottom-center"])]):
         tk.Label(win, text=key.title()).grid(row=i, column=0, padx=12, pady=10, sticky="w")
         vars_[key] = tk.StringVar(value=cfg[key])
         ttk.Combobox(win, textvariable=vars_[key], values=values, state="readonly").grid(row=i, column=1, padx=12)
-    tk.Label(win, text="Opacity").grid(row=3, column=0, padx=12, pady=10, sticky="w")
-    opacity = tk.DoubleVar(value=cfg["opacity"])
-    tk.Scale(win, from_=0.5, to=1.0, resolution=0.02, orient="horizontal", variable=opacity).grid(row=3, column=1)
+    tk.Label(win, text="Glassiness").grid(row=3, column=0, padx=12, pady=10, sticky="w")
+    glass = tk.IntVar(value=cfg["glassiness"])
+    tk.Scale(win, from_=0, to=100, resolution=1, orient="horizontal", variable=glass).grid(row=3, column=1)
+    tk.Label(win, text="0 solid · 100 full glass").grid(row=4, column=1, sticky="w")
     def save():
-        cfg.update({k: v.get() for k, v in vars_.items()}); cfg["opacity"] = opacity.get()
+        cfg.update({k: v.get() for k, v in vars_.items()}); cfg["glassiness"] = glass.get()
         save_config(cfg); write_toast("⚙ Settings saved — restart island to apply"); win.destroy()
-    tk.Button(win, text="Save", command=save).grid(row=4, column=1, pady=16, sticky="e")
+    tk.Button(win, text="Save", command=save).grid(row=5, column=1, pady=16, sticky="e")
     win.mainloop()
 
 # ----------------------------------------------------------------- stats

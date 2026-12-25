@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Notchly glassiness: let the user decide how glassy the island is.
+
+Usage:
+  island-glass 0-100          0 = solid, 100 = full glass
+  island-glass solid|light|medium|full
+  island-glass status
+
+Applies GNOME island CSS opacity/gradient/border, saves glassiness to
+~/.dynamic-island.json (shared with the Windows app settings slider).
+"""
+import json, os, re, subprocess, sys
+
+PRESETS = {"solid": 0, "light": 33, "medium": 66, "full": 100}
+CONFIG = os.path.expanduser("~/.dynamic-island.json")
+CSS = os.path.expanduser(
+    "~/.local/share/gnome-shell/extensions/dynamic-island@bjagetic/stylesheet.css")
+START, END = "/* notchly-glass-user:start */", "/* notchly-glass-user:end */"
+
+
+def load_cfg():
+    try:
+        with open(CONFIG, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_cfg(cfg):
+    os.makedirs(os.path.dirname(CONFIG), exist_ok=True)
+    tmp = CONFIG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+    os.replace(tmp, CONFIG)
+
+
+def css_block(g):
+    t = g / 100.0
+    alpha = 0.95 - 0.60 * t          # 0.95 solid -> 0.35 full glass
+    grad_top = 0.02 + 0.16 * t
+    grad_end = max(0.20, alpha - 0.13)
+    border = 0.10 + 0.24 * t
+    highlight = 0.12 + 0.28 * t
+    return f"""{START}
+.di-island {{
+  background-color: rgba(18,18,28,{alpha:.2f});
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255,255,255,{grad_top:.2f});
+  background-gradient-end: rgba(10,10,18,{grad_end:.2f});
+  border: 1px solid rgba(255,255,255,{border:.2f});
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,{highlight:.2f});
+}}
+{END}"""
+
+
+def apply_css(g):
+    if not os.path.isfile(CSS):
+        return False
+    with open(CSS, encoding="utf-8") as fh:
+        css = fh.read()
+    css = re.sub(re.escape(START) + r".*?" + re.escape(END), "", css, flags=re.S).rstrip()
+    with open(CSS, "w", encoding="utf-8") as fh:
+        fh.write(css + "\n\n" + css_block(g) + "\n")
+    # Reload extension so the new glassiness shows immediately.
+    try:
+        subprocess.run(["gnome-extensions", "disable", "dynamic-island@bjagetic"],
+                       timeout=10, capture_output=True)
+        subprocess.run(["gnome-extensions", "enable", "dynamic-island@bjagetic"],
+                       timeout=10, capture_output=True)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return True
+
+
+def main(argv):
+    arg = (argv[1] if len(argv) > 1 else "status").lower()
+    if arg in ("status", "--status"):
+        g = load_cfg().get("glassiness", 66)
+        print(f"glassiness: {g}/100 (solid=0 light=33 medium=66 full=100)")
+        return 0
+    if arg in ("-h", "--help", "help"):
+        print(__doc__.strip())
+        return 0
+    if arg in PRESETS:
+        g = PRESETS[arg]
+    else:
+        try:
+            g = int(arg)
+        except ValueError:
+            print("Usage: island-glass 0-100 | solid|light|medium|full | status")
+            return 2
+    if not 0 <= g <= 100:
+        print("Glassiness must be 0-100.")
+        return 2
+    cfg = load_cfg()
+    cfg["glassiness"] = g
+    cfg["opacity"] = round(min(1.0, max(0.5, 0.95 - 0.60 * g / 100.0)), 2)
+    save_cfg(cfg)
+    applied = apply_css(g)
+    label = next((k for k, v in PRESETS.items() if v == g), "custom")
+    print(f"Glassiness set to {g}/100 ({label})."
+          + ("" if applied else " GNOME island CSS not found; saved for Windows/settings."))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

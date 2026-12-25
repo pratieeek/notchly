@@ -12,5 +12,5 @@ class T(unittest.TestCase):
     def test_validate_sanitises(self): self.assertNotIn("|",mod.validate({"message":"a|b\nc"})["message"])
     def test_themes_valid(self):
         for f in (R/"themes").glob("*.json"): json.loads(f.read_text())
-    def test_version(self): self.assertEqual((R/"VERSION").read_text().strip(),"2.8.0")
+    def test_version(self): self.assertEqual((R/"VERSION").read_text().strip(),"2.9.0")
 if __name__=="__main__": unittest.main()
