@@ -1,9 +1,9 @@
-# Dynamic Island for Linux — v2.1
+# Dynamic Island for Linux & Windows — v2.2
 
-Lightweight command-line helpers that feed live toasts into a GNOME
-Dynamic Island setup: timers, system stats, battery, calendar, and
-screenshot alerts. No daemon of their own except one tiny optional
-screenshot watcher; everything else is a short shell/Python script.
+Lightweight Dynamic Island for **Linux and Windows**: timers, system
+stats, battery, calendar, now-playing and toasts. On Linux these are
+command-line helpers feeding a GNOME island; on Windows it is a
+floating island app pinned to the top centre of the screen.
 
 ## How it works
 
@@ -18,7 +18,20 @@ normal desktop notifications via `notify-send`:
 ISLAND_NOTIFY=1 island-toast "Hello"
 ```
 
-## Install
+## Install — Windows
+
+```powershell
+git clone https://github.com/pratieeek/dynamic-island-linux.git
+cd dynamic-island-linux
+powershell -ExecutionPolicy Bypass -File .\windows\install.ps1
+```
+
+Needs Python from python.org (tick "Add python.exe to PATH"), no admin
+rights. Then launch **Dynamic Island** from the Start Menu: click to
+expand for stats, drag to move, right-click for timer/now-playing.
+Details in [windows/README.md](windows/README.md).
+
+## Install — Linux
 
 ```bash
 git clone https://github.com/pratieeek/dynamic-island-linux.git
@@ -92,6 +105,14 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability.
 MIT — see [LICENSE](LICENSE).
 
 ## Changelog
+
+### v2.2
+- **Windows support**: floating island app (`windows/dynamic_island.py`,
+  stdlib-only Python/Tk) with toasts, timer/Pomodoro, CPU/RAM/battery
+  stats and optional now-playing via `winsdk`.
+- `windows/install.ps1` / `windows/uninstall.ps1` (no admin, optional
+  `-Startup`), Start Menu shortcut.
+- Same toast format on both platforms (`~/.jeeves-state`).
 
 ### v2.1
 - `island-nowplaying`: MPRIS song, progress bar, lyrics line when the
