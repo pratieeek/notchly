@@ -1,0 +1,11 @@
+#!/bin/bash
+# island-clip [text] - copy text / show clipboard preview in island
+set -u
+if [ $# -gt 0 ]; then
+  if command -v wl-copy >/dev/null; then printf %s "$*"|wl-copy; elif command -v xclip >/dev/null; then printf %s "$*"|xclip -selection clipboard; fi
+  msg="📋 Copied: $*"
+else
+  txt=$(wl-paste 2>/dev/null || xclip -o -selection clipboard 2>/dev/null || true)
+  msg="📋 ${txt:-Clipboard empty/unavailable}"
+fi
+msg=$(printf %s "$msg"|cut -c1-200); "$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

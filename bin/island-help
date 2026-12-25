@@ -1,6 +1,6 @@
 #!/bin/bash
 cat <<'HELP'
-Dynamic Island v2.1 commands:
+Dynamic Island v2.4 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop
@@ -14,5 +14,14 @@ Dynamic Island v2.1 commands:
   island-charge [--animate] charging/battery toast
   island-jeeves thinking "Working on it"
   island-toast "Hello"      any toast
+island-ai "what time"     AI assistant toast (ISLAND_AI_CMD for full AI)
+  island-phone 82 iPhone    manual phone battery/message sync
+  island-ticker news|sports|stock AAPL|crypto
+  island-focus 25           focus + screen-time log
+  island-water 60           water reminder every 60 min
+  island-clip "text"        copy / clipboard preview
+  island-qr "https://..."   QR share image
+  island-drop file          copy to ~/IslandDrop
+  island-plugin list|run NAME
 Screenshot saved in ~/Pictures/Screenshots auto-toasts.
 HELP

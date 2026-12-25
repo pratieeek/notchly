@@ -1,0 +1,8 @@
+#!/bin/bash
+# island-phone [battery%] [message] - manual phone sync toast (no account/cloud).
+# Example: island-phone 82 "iPhone"   |   island-phone "WhatsApp: hi"
+set -u
+if [ $# -eq 0 ]; then msg="📱 Phone sync: run island-phone 82 iPhone"; 
+elif printf %s "$1" | grep -Eq '^[0-9]{1,3}$'; then msg="📱 ${2:-Phone} battery $1%";
+else msg="📱 $*"; fi
+"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

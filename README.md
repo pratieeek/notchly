@@ -1,4 +1,4 @@
-# Dynamic Island for Linux & Windows — v2.3
+# Dynamic Island for Linux & Windows — v2.4
 
 Lightweight Dynamic Island for **Linux and Windows**: timers, system
 stats, battery, calendar, now-playing and toasts. On Linux these are
@@ -126,7 +126,7 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 
 ## Changelog
 
-### v2.3
+### v2.4
 - Windows `.exe` via PyInstaller + GitHub Actions release workflow.
 - Settings GUI, themes, size/position/opacity options.
 - Opt-in auto-update check (never auto-installs).
@@ -152,3 +152,19 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 
 ### v2.0
 - Timer/Pomodoro, stats, calendar, charge, screenshot watcher, toasts.
+
+## v2.4
+AI assistant (`island-ai`, bring your own `ISLAND_AI_CMD`), manual phone sync,
+news/sports/stock/crypto ticker (no API key, opt-in), focus/screen-time,
+water reminders, clipboard, QR share, file drop, and plugins
+(see [docs/PLUGINS.md](docs/PLUGINS.md)).
+
+```bash
+island-ai "what time is it"
+island-phone 82 iPhone
+island-ticker news
+island-focus 25
+island-water 60
+island-qr "https://example.com"
+island-plugin list
+```

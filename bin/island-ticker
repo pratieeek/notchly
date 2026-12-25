@@ -1,0 +1,13 @@
+#!/bin/bash
+# island-ticker [news|sports|stock SYMBOL|crypto SYMBOL] - optional, no API key.
+# Uses public RSS / stooq / coingecko free endpoints, short timeout, opt-in only.
+set -u
+kind="${1:-news}"; sym=$(printf %s "${2:-AAPL}" | tr -cd 'A-Za-z0-9.-')
+case "$kind" in
+ stock) out=$(curl -fsS --max-time 6 "https://stooq.com/q/l/?s=$(printf %s "$sym"|tr A-Z a-z).us&f=sd2t2ohlcv&h&e=csv" 2>/dev/null|tail -1); msg="📈 $sym $out";;
+ crypto) out=$(curl -fsS --max-time 6 "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,inr" 2>/dev/null); msg="₿ $out";;
+ sports) out=$(curl -fsS --max-time 6 "https://feeds.bbci.co.uk/sport/rss.xml" 2>/dev/null|grep -o '<title>[^<]*</title>'|sed -n 3p|sed 's/<[^>]*>//g'); msg="🏆 ${out:-Sports unavailable}";;
+ *) out=$(curl -fsS --max-time 6 "https://feeds.bbci.co.uk/news/world/rss.xml" 2>/dev/null|grep -o '<title>[^<]*</title>'|sed -n 3p|sed 's/<[^>]*>//g'); msg="📰 ${out:-News unavailable}";;
+esac
+msg=$(printf %s "$msg"|cut -c1-240)
+"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

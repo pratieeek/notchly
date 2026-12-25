@@ -1,0 +1,9 @@
+#!/bin/bash
+# island-plugin list|run NAME - plugins in ~/.config/dynamic-island/plugins/*.sh
+set -u
+dir="$HOME/.config/dynamic-island/plugins"; mkdir -p "$dir"
+case "${1:-list}" in
+ list) ls "$dir" 2>/dev/null; echo "Plugins folder: $dir";;
+ run) name=$(printf %s "${2:-}"|tr -cd 'A-Za-z0-9_-'); [ -x "$dir/$name.sh" ] && "$dir/$name.sh" || echo "No plugin $name";;
+ *) echo "Usage: island-plugin list|run NAME";;
+esac

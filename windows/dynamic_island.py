@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dynamic Island for Windows (v2.3).
+"""Dynamic Island for Windows (v2.4).
 
 A lightweight, standard-library-only floating island pinned to the top
 centre of the screen. Shows toasts, a timer/Pomodoro, system stats and
@@ -28,7 +28,7 @@ import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 
 
 # ---------------------------------------------------------------- toasts
@@ -435,3 +435,11 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# v2.4 helpers (Windows): AI/phone/ticker/focus/water/clip/QR/drop/plugin toasts
+def v24_toast(kind, text=""):
+    msgs={"ai":f"🤖 {text or 'Set ISLAND_AI_CMD for full AI'}","phone":f"📱 {text}",
+    "ticker":f"📰 {text or 'Run island-ticker on Linux / opt-in'}","focus":"🎯 Focus mode",
+    "water":"💧 Drink water","clip":f"📋 {text}","qr":f"🔳 {text}","drop":f"📥 {text}","plugin":f"🧩 {text}"}
+    return msgs.get(kind, text)

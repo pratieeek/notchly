@@ -1,0 +1,7 @@
+#!/bin/bash
+# island-drop file - file-drop helper: copies to ~/IslandDrop and toasts
+set -u
+f="${1:-}"; [ -f "$f" ] || { echo "Usage: island-drop file"; exit 1; }
+mkdir -p "$HOME/IslandDrop"; cp -n "$f" "$HOME/IslandDrop/" || true
+msg="📥 Dropped $(basename "$f") to ~/IslandDrop"
+"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

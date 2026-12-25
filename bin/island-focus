@@ -1,0 +1,8 @@
+#!/bin/bash
+# island-focus [minutes] - focus mode + screen-time log + water reminder helper
+set -u
+mins="${1:-25}"; case "$mins" in *[!0-9]*) mins=25;; esac
+mkdir -p "$HOME/.local/state/dynamic-island"
+echo "$(date +%F) focus $mins" >> "$HOME/.local/state/dynamic-island/screen-time.log"
+"$HOME/.local/bin/island-timer" "$mins" Focus
+"$HOME/.local/bin/island-toast" "🎯 Focus $mins min · drink water 💧"
