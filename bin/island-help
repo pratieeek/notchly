@@ -1,6 +1,6 @@
 #!/bin/bash
 cat <<'HELP'
-Notchly v3.0 commands:
+Notchly v3.1 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop
@@ -29,5 +29,6 @@ island-ai "what time"     AI assistant toast (ISLAND_AI_CMD for full AI)
   island-glass 0-100|solid|light|medium|full|status  you decide glassiness
   island-shortcuts install|list|status|uninstall  Super+I/T/M + more
   island-gesture swipe-left|right|up|down, scroll-up|down [volume|brightness]
+  island-widget [show [NAME]|cycle|prev|list]  widgets: weather|calendar|music|stats|battery
 Screenshot saved in ~/Pictures/Screenshots auto-toasts.
 HELP

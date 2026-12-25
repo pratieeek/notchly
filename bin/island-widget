@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Notchly widgets inside the island (v3.1).
+
+Usage:
+  island-widget               show current widget
+  island-widget show [NAME]   show NAME (or current)
+  island-widget cycle|next    next widget, then show it
+  island-widget prev          previous widget, then show it
+  island-widget list          list widgets
+  island-widget NAME          show weather|calendar|music|stats|battery
+
+The current widget is remembered in ~/.dynamic-island.json ("widget"),
+shared with the Windows app. Weather only uses the network when
+ISLAND_WEATHER_CITY is set (same opt-in as island-weather).
+"""
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+
+WIDGETS = ["weather", "calendar", "music", "stats", "battery"]
+CONFIG = os.path.expanduser("~/.dynamic-island.json")
+
+
+def toast(msg):
+    helper = os.path.expanduser("~/.local/bin/island-toast")
+    if os.path.exists(helper):
+        subprocess.run([helper, msg], check=False)
+    print(msg)
+
+
+def load_cfg():
+    try:
+        with open(CONFIG, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def current_widget():
+    name = str(load_cfg().get("widget", "stats")).lower()
+    return name if name in WIDGETS else "stats"
+
+
+def save_widget(name):
+    cfg = load_cfg()
+    cfg["widget"] = name
+    tmp = CONFIG + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, indent=2)
+    os.replace(tmp, CONFIG)
+
+
+def run(cmd, timeout=6):
+    try:
+        return subprocess.check_output(cmd, text=True, timeout=timeout,
+                                       stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        return ""
+
+
+# ---------------------------------------------------------------- widgets
+def widget_weather():
+    city = os.environ.get("ISLAND_WEATHER_CITY", "").strip()
+    if not city:
+        city = str(load_cfg().get("weather_city", "")).strip()
+    if not city:
+        return "🌦 Weather widget: set ISLAND_WEATHER_CITY first"
+    safe = re.sub(r"[^A-Za-z0-9 ,._-]", "", city)
+    out = run(["curl", "-fsS", "--max-time", "6",
+               f"https://wttr.in/{safe.replace(' ', '+')}?format=%l:+%C+%t+feels+%f"])
+    return f"🌦 {out}" if out else "🌦 Weather unavailable"
+
+
+def widget_calendar():
+    ics = os.path.expanduser(
+        "~/.local/share/evolution/calendar/system/calendar.ics")
+    now = datetime.datetime.now()
+    best = None
+    try:
+        text = open(ics, errors="ignore").read()
+    except OSError:
+        text = ""
+    for ev in text.split("BEGIN:VEVENT")[1:]:
+        m = re.search(r"DTSTART[^:]*:(\d{8}(?:T\d{6})?)", ev)
+        s = re.search(r"SUMMARY:(.+)", ev)
+        if not m or not s:
+            continue
+        v = m.group(1)
+        try:
+            dt = (datetime.datetime.strptime(v, "%Y%m%dT%H%M%S")
+                  if "T" in v else datetime.datetime.strptime(v, "%Y%m%d"))
+        except ValueError:
+            continue
+        if dt >= now and (best is None or dt < best[0]):
+            best = (dt, s.group(1).strip())
+    if not best:
+        return "📅 Calendar widget: no upcoming events"
+    mins = max(0, int((best[0] - now).total_seconds() // 60))
+    when = f"in {mins // 60}h {mins % 60}m" if mins >= 60 else f"in {mins}m"
+    return f"📅 {best[1]} · {when} · {best[0]:%a %I:%M %p}"
+
+
+def widget_music():
+    out = run(["gdbus", "call", "--session", "--dest",
+               "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus",
+               "--method", "org.freedesktop.DBus.ListNames"], timeout=5)
+    players = re.findall(r"'(org\.mpris\.MediaPlayer2\.[^']+)'", out)
+    if not players:
+        return "🎵 Music widget: nothing playing"
+
+    def prop(dest, name):
+        return run(["gdbus", "call", "--session", "--dest", dest,
+                    "--object-path", "/org/mpris/MediaPlayer2", "--method",
+                    "org.freedesktop.DBus.Properties.Get",
+                    "org.mpris.MediaPlayer2.Player", name], timeout=5)
+
+    best = None
+    for p in players:
+        status, meta = prop(p, "PlaybackStatus"), prop(p, "Metadata")
+        title = re.search(r"'xesam:title': <'([^']*)'>", meta)
+        artist = re.search(r"'xesam:artist': <\['([^']*)'", meta)
+        if title:
+            cand = ("Playing" in status, title.group(1),
+                    artist.group(1) if artist else "")
+            if best is None or cand[0] > best[0]:
+                best = cand
+    if not best:
+        return "🎵 Music widget: nothing playing"
+    return f"🎵 {best[1]}" + (f" — {best[2]}" if best[2] else "")
+
+
+def _battery():
+    for path in run(["upower", "-e"]).splitlines():
+        if "bat" in path.lower():
+            info = run(["upower", "-i", path.strip()])
+            pct = re.search(r"percentage:\s*(\S+)", info)
+            state = re.search(r"state:\s*(\S+)", info)
+            if pct:
+                return pct.group(1), (state.group(1) if state else "")
+    # Fallback: /sys/class/power_supply (no upower needed).
+    base = "/sys/class/power_supply"
+    try:
+        for name in sorted(os.listdir(base)):
+            if name.startswith("BAT"):
+                cap = open(os.path.join(base, name, "capacity")).read().strip()
+                status = open(os.path.join(base, name, "status")).read().strip()
+                return f"{cap}%", status.lower()
+    except OSError:
+        pass
+    return "", ""
+
+
+def widget_battery():
+    pct, state = _battery()
+    if not pct:
+        return "🔋 Battery widget: no battery found"
+    icon = "⚡" if state == "charging" else "🔋"
+    label = {"fully-charged": "Full", "full": "Full"}.get(state, state or "Battery")
+    return f"{icon} Battery {pct} · {label}"
+
+
+def widget_stats():
+    cpu_out = run(["top", "-bn1"])
+    m = re.search(r"Cpu\(s\).*?([\d.]+)\s*id", cpu_out)
+    cpu = f"{100 - float(m.group(1)):.0f}%" if m else "n/a"
+    ram = "n/a"
+    try:
+        info = {}
+        for line in open("/proc/meminfo"):
+            k, _, v = line.partition(":")
+            info[k] = int(v.split()[0])  # kB
+        used = (info["MemTotal"] - info.get("MemAvailable", 0)) / 1048576
+        ram = f"{used:.1f}/{info['MemTotal'] / 1048576:.1f}GB"
+    except Exception:
+        pass
+    wifi = ""
+    for line in run(["nmcli", "-t", "-f", "active,ssid,signal",
+                     "dev", "wifi"]).splitlines():
+        parts = line.split(":")
+        if parts and parts[0] == "yes" and len(parts) >= 3:
+            wifi = f"{parts[1]} {parts[2]}%"
+            break
+    pct, _state = _battery()
+    return (f"📊 CPU {cpu} · RAM {ram} · {wifi or 'WiFi off'}"
+            f" · Battery {pct or 'n/a'}")
+
+
+COLLECTORS = {"weather": widget_weather, "calendar": widget_calendar,
+              "music": widget_music, "stats": widget_stats,
+              "battery": widget_battery}
+
+
+def show(name):
+    save_widget(name)
+    toast(COLLECTORS[name]()[:180])
+    return 0
+
+
+def main(argv):
+    arg = (argv[1] if len(argv) > 1 else "show").lower()
+    if arg == "list":
+        cur = current_widget()
+        for name in WIDGETS:
+            print(f"{'*' if name == cur else ' '} {name}")
+        return 0
+    if arg in ("cycle", "next", "prev", "previous"):
+        step = -1 if arg in ("prev", "previous") else 1
+        idx = (WIDGETS.index(current_widget()) + step) % len(WIDGETS)
+        return show(WIDGETS[idx])
+    if arg == "show":
+        name = argv[2].lower() if len(argv) > 2 else current_widget()
+        if name not in WIDGETS:
+            print(f"Usage: island-widget show {'|'.join(WIDGETS)}")
+            return 2
+        return show(name)
+    if arg in WIDGETS:
+        return show(arg)
+    print("Usage: island-widget [show [NAME]|cycle|next|prev|list|NAME]")
+    print("Widgets: " + ", ".join(WIDGETS))
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

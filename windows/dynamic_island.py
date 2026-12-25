@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dynamic Island for Windows (v3.0).
+"""Dynamic Island for Windows (v3.1).
 
 A lightweight, standard-library-only floating island pinned to the top
 centre of the screen. Shows toasts, a timer/Pomodoro, system stats and
@@ -28,7 +28,7 @@ import time
 
 STATE_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-state")
 TIMER_FILE = os.path.join(os.path.expanduser("~"), ".jeeves-timer")
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 
 
 # ---------------------------------------------------------------- toasts
@@ -55,8 +55,9 @@ HOTKEYS = {
     5: ("Win+Alt+Down", "volume-down"),
     6: ("Win+Alt+Left", "prev"),
     7: ("Win+Alt+Right", "next"),
+    8: ("Win+Alt+W", "widget"),   # cycle island widget (v3.1)
 }
-_VK = {"I": 0x49, "T": 0x54, "M": 0x4D, "Up": 0x26, "Down": 0x28,
+_VK = {"I": 0x49, "T": 0x54, "M": 0x4D, "W": 0x57, "Up": 0x26, "Down": 0x28,
        "Left": 0x25, "Right": 0x27}
 _MEDIA_KEYS = {"music": 0xB3, "next": 0xB0, "prev": 0xB1,
                "volume-up": 0xAF, "volume-down": 0xAE, "mute": 0xAD}
@@ -92,7 +93,7 @@ def shortcuts_text() -> str:
     lines += ["", "Gestures on the island:",
               "  Mouse wheel        volume up/down",
               "  Middle-click       music play/pause",
-              "  Double-click       stats",
+              "  Double-click       cycle widget",
               "  Click              expand/shrink    Drag  move",
               "  Right-click        menu"]
     return "\n".join(lines)
@@ -106,7 +107,7 @@ THEMES = {
     "ocean": {"bg": "#04141d", "pill": "#082a3a", "fg": "#e6f7ff", "border": "#00a8cc"},
 }
 SIZES = {"small": (280, 38), "medium": (340, 44), "large": (420, 54)}
-DEFAULT_CONFIG = {"theme": "dark", "size": "medium", "position": "top-center", "opacity": 0.94, "glassiness": 66}
+DEFAULT_CONFIG = {"theme": "dark", "size": "medium", "position": "top-center", "opacity": 0.94, "glassiness": 66, "widget": "stats", "weather_city": ""}
 
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
@@ -121,6 +122,7 @@ def load_config():
     if cfg["size"] not in SIZES: cfg["size"] = "medium"
     if cfg["position"] not in ("top-center", "top-left", "top-right", "bottom-center"):
         cfg["position"] = "top-center"
+    if cfg.get("widget") not in WIDGETS: cfg["widget"] = "stats"
     try: cfg["glassiness"] = min(100, max(0, int(cfg["glassiness"])))
     except (TypeError, ValueError): cfg["glassiness"] = 66
     # Glassiness drives window opacity: 0=solid, 100=full glass.
@@ -279,6 +281,88 @@ def nowplaying_text() -> str:
         return "♪ Install winsdk for now-playing: pip install winsdk"
 
 
+
+# ------------------------------------------------- widgets (v3.1)
+WIDGETS = ["weather", "calendar", "music", "stats", "battery"]
+
+
+def battery_text() -> str:
+    if sys.platform == "win32":
+        power = _PowerStatus()
+        if ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(power)):  # type: ignore[attr-defined]
+            if power.BatteryLifePercent <= 100:
+                state = "charging" if power.ACLineStatus == 1 else "on battery"
+                icon = "⚡" if power.ACLineStatus == 1 else "🔋"
+                return f"{icon} Battery {power.BatteryLifePercent}% · {state}"
+    return "🔋 Battery widget: no battery found"
+
+
+def weather_text() -> str:
+    city = os.environ.get("ISLAND_WEATHER_CITY", "").strip() or str(load_config().get("weather_city", "")).strip()
+    if not city:
+        return "🌦 Weather widget: set ISLAND_WEATHER_CITY first"
+    safe = "".join(c for c in city if c.isalnum() or c in " ,._-")
+    url = "https://wttr.in/" + safe.replace(" ", "+") + "?format=%l:+%C+%t+feels+%f"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "notchly/" + VERSION})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            out = resp.read().decode("utf-8", "ignore").strip()
+        return f"🌦 {out}" if out else "🌦 Weather unavailable"
+    except Exception:
+        return "🌦 Weather unavailable"
+
+
+def calendar_text() -> str:
+    # Windows has no Evolution ICS; read an optional exported .ics if present.
+    import datetime as _dt
+    import re as _re
+    path = os.environ.get("ISLAND_CALENDAR_ICS", os.path.join(os.path.expanduser("~"), "calendar.ics"))
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return "📅 Calendar widget: set ISLAND_CALENDAR_ICS to an .ics file"
+    now, best = _dt.datetime.now(), None
+    for ev in text.split("BEGIN:VEVENT")[1:]:
+        m = _re.search(r"DTSTART[^:]*:(\d{8}(?:T\d{6})?)", ev)
+        sm = _re.search(r"SUMMARY:(.+)", ev)
+        if not m or not sm:
+            continue
+        v = m.group(1)
+        try:
+            dt = _dt.datetime.strptime(v, "%Y%m%dT%H%M%S") if "T" in v else _dt.datetime.strptime(v, "%Y%m%d")
+        except ValueError:
+            continue
+        if dt >= now and (best is None or dt < best[0]):
+            best = (dt, sm.group(1).strip())
+    if not best:
+        return "📅 Calendar widget: no upcoming events"
+    mins = max(0, int((best[0] - now).total_seconds() // 60))
+    when = f"in {mins // 60}h {mins % 60}m" if mins >= 60 else f"in {mins}m"
+    return f"📅 {best[1]} · {when}"
+
+
+def widget_text(name: str) -> str:
+    """One widget's island text: weather|calendar|music|stats|battery."""
+    if name == "weather":
+        return weather_text()
+    if name == "calendar":
+        return calendar_text()
+    if name == "music":
+        return "🎵 " + nowplaying_text().lstrip("♪ ")
+    if name == "battery":
+        return battery_text()
+    return "📊 " + stats_text()
+
+
+def cycle_widget(step: int = 1) -> str:
+    """Advance the saved widget and return its text."""
+    cfg = load_config()
+    idx = (WIDGETS.index(cfg["widget"]) + step) % len(WIDGETS)
+    cfg["widget"] = WIDGETS[idx]
+    save_config(cfg)
+    return widget_text(cfg["widget"])
+
+
 # ---------------------------------------------------------------- island
 class Island:
     """Floating pill window: top centre, always on top, drag to move."""
@@ -331,7 +415,7 @@ class Island:
             widget.bind("<Button-3>", self._menu)
             widget.bind("<MouseWheel>", self._wheel)
             widget.bind("<Button-2>", lambda _e: self.show(gesture_text("music")))
-            widget.bind("<Double-Button-1>", lambda _e: self.show(stats_text()))
+            widget.bind("<Double-Button-1>", lambda _e: self.show(cycle_widget()))
         self._register_hotkeys()
         self.root.after(500, self._poll)
         self.root.mainloop()
@@ -380,7 +464,7 @@ class Island:
         if not getattr(self, "_moved", False):
             self.set_expanded(not self.expanded)
             if self.expanded:
-                self.show(stats_text())
+                self.show(widget_text(self.cfg["widget"]))
         self._drag = None
 
     def _wheel(self, event) -> None:
@@ -417,6 +501,8 @@ class Island:
             action = HOTKEYS.get(int(msg.wParam), (None, None))[1]
             if action == "stats":
                 self.show(stats_text())
+            elif action == "widget":
+                self.show(cycle_widget())
             elif action == "timer":
                 self.start_timer(25, "Pomodoro")
             elif action:
@@ -424,6 +510,13 @@ class Island:
 
     def _menu(self, event) -> None:
         menu = self.tk.Menu(self.root, tearoff=0)
+        widgets = self.tk.Menu(menu, tearoff=0)
+        for _name in WIDGETS:
+            widgets.add_command(label=_name.title(),
+                                command=lambda n=_name: self.show(widget_text(n)))
+        widgets.add_separator()
+        widgets.add_command(label="Cycle widget", command=lambda: self.show(cycle_widget()))
+        menu.add_cascade(label="Widgets", menu=widgets)
         menu.add_command(label="Stats", command=lambda: self.show(stats_text()))
         menu.add_command(label="Now playing",
                          command=lambda: self.show(nowplaying_text()))
@@ -431,7 +524,7 @@ class Island:
                          command=lambda: self.start_timer(25, "Pomodoro"))
         menu.add_command(label="Downloads", command=lambda: self.show(downloads_text()))
         menu.add_command(label="Check for updates", command=lambda: self.show(check_update()))
-        menu.add_command(label="Shortcuts", command=lambda: self.show("Win+Alt+I stats · Win+Alt+T timer · Win+Alt+M music · wheel = volume"))
+        menu.add_command(label="Shortcuts", command=lambda: self.show("Win+Alt+I stats · Win+Alt+T timer · Win+Alt+M music · Win+Alt+W widget · wheel = volume"))
         menu.add_command(label="Settings", command=settings_gui)
         menu.add_separator()
         menu.add_command(label="Quit", command=self.root.destroy)
@@ -498,6 +591,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--message", nargs="+", metavar="TEXT", help="message toast")
     parser.add_argument("--shortcuts", action="store_true",
                         help="list keyboard shortcuts + gestures")
+    parser.add_argument("--widget", nargs="?", const="show", metavar="NAME",
+                        help="show/cycle/list widget: weather|calendar|music|stats|battery")
     parser.add_argument("--gesture", metavar="ACTION",
                         help="volume-up|volume-down|mute|music|next|prev")
     args = parser.parse_args(argv)
@@ -507,6 +602,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.shortcuts:
         print(shortcuts_text())
+        return 0
+    if args.widget:
+        name = args.widget.lower()
+        if name == "list":
+            cur = load_config()["widget"]
+            print("\n".join(("* " if w == cur else "  ") + w for w in WIDGETS))
+        elif name in ("cycle", "next"):
+            write_toast(cycle_widget())
+        elif name in ("prev", "previous"):
+            write_toast(cycle_widget(-1))
+        elif name == "show":
+            write_toast(widget_text(load_config()["widget"]))
+        elif name in WIDGETS:
+            cfg = load_config(); cfg["widget"] = name; save_config(cfg)
+            write_toast(widget_text(name))
+        else:
+            parser.error("--widget needs weather|calendar|music|stats|battery|cycle|list")
         return 0
     if args.gesture:
         write_toast(gesture_text(args.gesture))

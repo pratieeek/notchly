@@ -1,4 +1,4 @@
-# Dynamic Island for Windows — v3.0
+# Dynamic Island for Windows — v3.1
 
 A lightweight floating island pinned to the top centre of your screen:
 toasts, timer/Pomodoro, system stats and now-playing. Standard-library
@@ -51,3 +51,19 @@ failing. Timer finish beeps via the system sound.
 No network, no credentials, no admin. It only reads CPU/RAM/battery
 via Windows APIs and the toast files in your home folder
 (`.jeeves-state`, `.jeeves-timer`).
+
+## Widgets (v3.1)
+
+Weather, calendar, music, stats and battery widgets inside the island:
+click to expand (shows the current widget), double-click or `Win+Alt+W`
+to cycle, right-click → **Widgets** to pick one. From a terminal:
+
+```powershell
+python dynamic_island.py --widget            # current widget
+python dynamic_island.py --widget cycle      # next widget
+python dynamic_island.py --widget battery    # jump to a widget
+python dynamic_island.py --widget list
+```
+
+Weather needs `ISLAND_WEATHER_CITY` set; calendar reads an `.ics` file
+from `ISLAND_CALENDAR_ICS`. See [../docs/WIDGETS.md](../docs/WIDGETS.md).

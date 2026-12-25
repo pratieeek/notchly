@@ -1,4 +1,4 @@
-# Notchly — Dynamic Island for Linux & Windows — v3.0
+# Notchly — Dynamic Island for Linux & Windows — v3.1
 
 Performance: [docs/PERFORMANCE.md](docs/PERFORMANCE.md) · Gallery: [docs/GALLERY.md](docs/GALLERY.md)
 
@@ -93,9 +93,15 @@ island-shortcuts install     # Super+I stats, Super+T timer, Super+M music
 island-shortcuts list|status|uninstall
 island-gesture swipe-left    # next track (swipe-right/up/down too)
 island-gesture scroll-up     # volume; scroll-down brightness for brightness
+island-widget                # show current widget inside the island
+island-widget cycle          # next widget (weather/calendar/music/stats/battery)
+island-widget show battery   # jump to a widget; also: prev, list
 ```
 
 Gestures + shortcuts on Linux and Windows: [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
+Widgets inside the island: [docs/WIDGETS.md](docs/WIDGETS.md) — weather,
+calendar, music, stats and battery, cycled with `island-widget cycle`
+(Windows: right-click → Widgets, double-click, or `Win+Alt+W`).
 Windows hotkeys are `Win+Alt+I/T/M` (stats/timer/music) plus mouse-wheel
 volume on the island itself.
 
@@ -142,6 +148,16 @@ opacity `0.5–1.0`. Windows: right-click → Settings, or
 `--downloads`, `--check-update`.
 
 ## Changelog
+
+### v3.1
+- **Widgets inside the island**: weather, calendar, music, stats and
+  battery widgets. Linux: `island-widget show [NAME]|cycle|prev|list`;
+  the current widget is remembered in `~/.dynamic-island.json`.
+- Windows widget view: expanded island shows the current widget,
+  right-click → Widgets submenu, double-click or `Win+Alt+W` cycles,
+  CLI `--widget [NAME|cycle|prev|list]`.
+- Weather stays opt-in (`ISLAND_WEATHER_CITY`); Windows calendar reads
+  an optional `.ics` via `ISLAND_CALENDAR_ICS`. Docs: [docs/WIDGETS.md](docs/WIDGETS.md).
 
 ### v3.0
 - **Gestures + shortcuts**: `island-shortcuts install|list|status|uninstall`
