@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Toast now-playing title, progress bar, and a lyrics line if the player exposes one (MPRIS)."""
+import subprocess, os, sys
+def toast(m):
+    subprocess.run([os.path.expanduser("~/.local/bin/island-toast"), m]); print(m)
+try:
+    out=subprocess.check_output(["gdbus","call","--session","--dest","org.freedesktop.DBus","--object-path","/org/freedesktop/DBus","--method","org.freedesktop.DBus.ListNames"],text=True,timeout=5)
+except Exception:
+    toast("🎵 No music player found"); sys.exit(0)
+import re
+players=[n for n in re.findall(r"'(org\.mpris\.MediaPlayer2\.[^']+)'",out)]
+if not players:
+    toast("🎵 Nothing playing"); sys.exit(0)
+def prop(dest,iface,name):
+    try:
+        return subprocess.check_output(["gdbus","call","--session","--dest",dest,"--object-path","/org/mpris/MediaPlayer2","--method","org.freedesktop.DBus.Properties.Get",iface,name],text=True,timeout=5)
+    except Exception: return ""
+best=None
+for p in players:
+    status=prop(p,"org.mpris.MediaPlayer2.Player","PlaybackStatus")
+    meta=prop(p,"org.mpris.MediaPlayer2.Player","Metadata")
+    pos=prop(p,"org.mpris.MediaPlayer2.Player","Position")
+    title=re.search(r"'xesam:title': <'([^']*)'>",meta)
+    artist=re.search(r"'xesam:artist': <\['([^']*)'",meta)
+    length=re.search(r"'mpris:length': <int64 (\d+)>",meta)
+    lyrics=re.search(r"'(?:xesam:lyrics|lyrics)': <'([^']*)'>",meta)
+    position=re.search(r"int64 (\d+)",pos)
+    if title:
+        score=1 if "Playing" in status else 0
+        cand=(score,title.group(1),artist.group(1) if artist else "",int(length.group(1)) if length else 0,int(position.group(1)) if position else 0,lyrics.group(1) if lyrics else "")
+        if best is None or cand[0]>best[0]: best=cand
+if not best:
+    toast("🎵 Nothing playing"); sys.exit(0)
+_,title,artist,length,position,lyrics=best
+bar=""
+if length>0:
+    pct=max(0,min(100,position*100//length)); filled=pct*10//100
+    bar=f" {'▰'*filled}{'▱'*(10-filled)} {pct}%"
+msg=f"🎵 {title}" + (f" — {artist}" if artist else "") + bar
+if lyrics:
+    line=[l.strip() for l in lyrics.splitlines() if l.strip()]
+    if line: msg+=f" · ♪ {line[0][:80]}"
+toast(msg[:180])

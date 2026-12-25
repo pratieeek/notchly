@@ -1,0 +1,23 @@
+#!/bin/bash
+# Toast Bluetooth headset/buds battery if already connected. Never reconnects anything.
+set -u
+msg=""
+if command -v upower >/dev/null 2>&1; then
+  for d in $(upower -e 2>/dev/null | grep -iE 'headset|headphone|earbud|bluetooth' || true); do
+    info=$(upower -i "$d" 2>/dev/null || true)
+    pct=$(printf '%s\n' "$info" | awk '/percentage/{print $2}')
+    model=$(printf '%s\n' "$info" | awk -F: '/model:/{sub(/^ */,"",$2);print $2}')
+    if [ -n "$pct" ]; then msg="🎧 ${model:-Buds} · $pct"; break; fi
+  done
+fi
+if [ -z "$msg" ] && command -v bluetoothctl >/dev/null 2>&1; then
+  mac=$(bluetoothctl devices Connected 2>/dev/null | awk '{print $2}' | head -1)
+  if [ -n "$mac" ]; then
+    info=$(bluetoothctl info "$mac" 2>/dev/null || true)
+    pct=$(printf '%s\n' "$info" | awk -F'[()]' '/Battery Percentage/{print $2}')
+    name=$(printf '%s\n' "$info" | awk -F: '/Name:/{sub(/^ */,"",$2);print $2}')
+    [ -n "$pct" ] && msg="🎧 ${name:-Buds} · ${pct}%"
+  fi
+fi
+[ -z "$msg" ] && msg="🎧 No connected buds battery found"
+"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Toast newest download and, if it is still growing, its speed.
+set -u
+dir="${ISLAND_DOWNLOAD_DIR:-$HOME/Downloads}"
+newest=$(find "$dir" -maxdepth 1 -type f -printf '%T@ %s %f\n' 2>/dev/null | sort -nr | head -1)
+if [ -z "$newest" ]; then "$HOME/.local/bin/island-toast" "⬇ No downloads yet"; exit 0; fi
+size=$(printf '%s' "$newest" | awk '{print $2}')
+name=$(printf '%s' "$newest" | cut -d' ' -f3-)
+sleep 2
+size2=$(stat -c %s "$dir/$name" 2>/dev/null || echo "$size")
+if [ "$size2" -gt "$size" ]; then
+  speed=$(( (size2-size)/2 ))
+  msg="⬇ $name · $((speed/1024)) KB/s"
+else
+  msg="⬇ Latest: $name · $((size2/1048576)) MB"
+fi
+"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

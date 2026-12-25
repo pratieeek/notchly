@@ -11,6 +11,11 @@ for ev in text.split("BEGIN:VEVENT")[1:]:
     try: dt=datetime.datetime.strptime(v,"%Y%m%dT%H%M%S") if "T" in v else datetime.datetime.strptime(v,"%Y%m%d")
     except: continue
     if dt>=now and (best is None or dt<best[0]): best=(dt,s.group(1).strip())
-msg=f"Next: {best[1]} · {best[0]:%a %d %b %I:%M %p}" if best else "No upcoming calendar events"
+if best:
+    mins=max(0,int((best[0]-now).total_seconds()//60))
+    when=f"in {mins//60}h {mins%60}m" if mins>=60 else f"in {mins}m"
+    msg=f"📅 Next: {best[1]} · {when} · {best[0]:%a %I:%M %p}"
+else:
+    msg="📅 No upcoming calendar events"
 subprocess.run([os.path.expanduser("~/.local/bin/island-toast"),msg])
 print(msg)

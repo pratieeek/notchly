@@ -1,4 +1,4 @@
-# Dynamic Island for Linux — v2 helpers
+# Dynamic Island for Linux — v2.1
 
 Lightweight command-line helpers that feed live toasts into a GNOME
 Dynamic Island setup: timers, system stats, battery, calendar, and
@@ -48,6 +48,12 @@ island-calendar              # next Evolution calendar event
 island-charge                # charging / battery toast
 island-jeeves thinking "Working on it"
 island-toast "Hello"         # any custom toast
+island-nowplaying            # song + progress bar + lyrics line if exposed
+island-downloads             # newest download / speed if growing
+island-buds                  # connected buds battery (never reconnects)
+ISLAND_WEATHER_CITY=London island-weather
+island-github                # repo stars + notifications via gh
+island-charge --animate      # charging animation toast
 island-help                  # list commands
 ```
 
@@ -69,7 +75,9 @@ systemctl --user status island-screenshot
 
 ## Security
 
-- No network access, no telemetry, no credentials, no root.
+- No telemetry, no credentials handled, no root. Only `island-weather`
+  (wttr.in) and `island-github` (via your `gh` login) use the network,
+  and only when you run them.
 - Scripts only read local system info (CPU/RAM/Wi-Fi/battery/calendar)
   and write the toast state file.
 - The screenshot watcher only looks at file names in
@@ -82,3 +90,18 @@ See [SECURITY.md](SECURITY.md) to report a vulnerability.
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+## Changelog
+
+### v2.1
+- `island-nowplaying`: MPRIS song, progress bar, lyrics line when the
+  player exposes lyrics metadata.
+- `island-downloads`: newest download, with speed while it grows.
+- `island-buds`: connected Bluetooth buds/headset battery, read-only.
+- `island-weather`: optional city weather toast.
+- `island-github`: optional stars/notifications toast via `gh`.
+- `island-calendar` now shows a countdown; `island-charge --animate`
+  plays a short charging animation toast.
+
+### v2.0
+- Timer/Pomodoro, stats, calendar, charge, screenshot watcher, toasts.

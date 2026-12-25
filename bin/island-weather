@@ -1,0 +1,10 @@
+#!/bin/bash
+# Optional weather toast. Set ISLAND_WEATHER_CITY, e.g. ISLAND_WEATHER_CITY=London island-weather
+set -u
+city="${ISLAND_WEATHER_CITY:-}"
+if [ -z "$city" ]; then msg="🌦 Set ISLAND_WEATHER_CITY first"; "$HOME/.local/bin/island-toast" "$msg"; echo "$msg"; exit 0; fi
+safe=$(printf '%s' "$city" | tr -cd 'A-Za-z0-9 ,._-')
+out=$(curl -fsS --max-time 6 "https://wttr.in/${safe// /+}?format=%l:+%C+%t+feels+%f" 2>/dev/null || true)
+[ -z "$out" ] && out="Weather unavailable"
+msg="🌦 $out"
+"$HOME/.local/bin/island-toast" "$msg"; echo "$msg"

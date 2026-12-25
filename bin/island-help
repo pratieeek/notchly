@@ -1,13 +1,18 @@
 #!/bin/bash
-cat <<'EOF'
-Dynamic Island v2 commands:
+cat <<'HELP'
+Dynamic Island v2.1 commands:
   island-timer 25 Focus     start timer
   island-timer pomodoro     25 min pomodoro
   island-timer status|stop
+  island-nowplaying         song, progress bar, lyrics line if exposed
+  island-downloads          newest download / speed if growing
+  island-buds               connected buds battery (never reconnects)
+  island-weather            needs ISLAND_WEATHER_CITY
+  island-github             stars + notifications via gh
   island-stats              CPU/RAM/WiFi/battery toast
-  island-calendar           next calendar event toast
-  island-charge             charging/battery toast
+  island-calendar           next event with countdown
+  island-charge [--animate] charging/battery toast
   island-jeeves thinking "Working on it"
   island-toast "Hello"      any toast
 Screenshot saved in ~/Pictures/Screenshots auto-toasts.
-EOF
+HELP

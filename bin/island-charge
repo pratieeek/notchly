@@ -18,4 +18,9 @@ case "$state" in
   discharging)    icon="🔋 Battery" ;;
   *)              icon="🔋 ${state:-Battery}" ;;
 esac
+if [ "${1:-}" = "--animate" ] && [ "$state" = "charging" ]; then
+  for frame in "⚡ ▁" "⚡ ▁▂" "⚡ ▁▂▃" "⚡ ▁▂▃▄ $pct"; do
+    "$HOME/.local/bin/island-toast" "$frame"; sleep 0.4
+  done
+fi
 "$HOME/.local/bin/island-toast" "$icon $pct"
